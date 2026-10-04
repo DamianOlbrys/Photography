@@ -1,6 +1,8 @@
 # Atlas aparatów
 
-Projekt publicznego katalogu sześciu historycznych aparatów. React + TypeScript + Vite; docelowe wdrożenie to Cloudflare Worker obsługujący wyłącznie zasoby statyczne, z fallbackiem SPA.
+Projekt publicznego katalogu sześciu historycznych aparatów. React + TypeScript + Vite; wdrożony jako Cloudflare Worker obsługujący wyłącznie zasoby statyczne, z fallbackiem SPA.
+
+Strona: [Atlas aparatów](https://atlas-aparatow.damianolbrys5.workers.dev).
 
 Publiczny frontend korzysta ze statycznej kolekcji i asynchronicznej warstwy repozytorium. Model danych został zaproponowany po zgodzie właściciela projektu. Nie jest jeszcze schematem D1; przy późniejszym imporcie należy zachować UUID, nazwy pól i enumy z `src/data/types.ts`.
 
