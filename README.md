@@ -2,7 +2,7 @@
 
 Projekt publicznego katalogu sześciu historycznych aparatów. React + TypeScript + Vite; docelowe wdrożenie to Cloudflare Worker obsługujący wyłącznie zasoby statyczne, z fallbackiem SPA.
 
-**Stan: przygotowanie projektu, nieukończona aplikacja.** Przed implementacją rekordów potrzebna jest sekcja „Data model” przywołana w zamówieniu. Nie zadeklarowano zastępczych nazw pól ani enumów. Nie wykonano publikacji ani utworzenia zdalnego repozytorium.
+Publiczny frontend korzysta ze statycznej kolekcji i asynchronicznej warstwy repozytorium. Model danych został zaproponowany po zgodzie właściciela projektu. Nie jest jeszcze schematem D1; przy późniejszym imporcie należy zachować UUID, nazwy pól i enumy z `src/data/types.ts`.
 
 ## Praca lokalna i publikacja
 
@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-Po ukończeniu implementacji i zalogowaniu na właściwe konto Cloudflare:
+Po zalogowaniu na właściwe konto Cloudflare:
 
 ```sh
 npx wrangler login
@@ -30,7 +30,9 @@ Jeżeli środowisko Windows korzysta z systemowego urzędu certyfikacji, można 
 
 ## Dodawanie i edycja aparatów
 
-Ten rozdział zostanie uzupełniony po otrzymaniu modelu. Rekordy będą typowane, z niezmiennymi UUID i slugami. Komponenty będą korzystać z asynchronicznego repozytorium, a nie importować surowe dane. Nieznane wartości pozostaną `null`, a niepewności zostaną zapisane w `CONTENT_NOTES.md`.
+Rekordy edytuje się w `src/data/cameras.ts`: osobno w tablicach `cameras`, `specifications` i `sources`. Dla nowego aparatu utwórz stały UUID oraz unikatowy slug; `camera_id` specyfikacji i źródeł musi wskazywać `camera.id`. Nazwy pól i enumy są zadeklarowane w `src/data/types.ts`. Nieznane parametry wpisuj jako `null` i opisz w `CONTENT_NOTES.md`.
+
+Zdjęcia dodaj do `public/images/cameras/{slug}/` lokalnym skryptem poniżej. Następnie uzupełnij `research/media-manifest.json` o wymiary, kolor, autora, licencję i URL strony Commons. Uruchom `node scripts/sync-media.mjs`, aby odtworzyć typowany `src/data/photos.ts`. Każde zdjęcie ma stabilny identyfikator wyliczony z pozycji; nie zmieniaj pozycji opublikowanego zdjęcia bez planu migracji. Wpisy `kind: sample` dodawaj tylko po potwierdzeniu modelu w źródle. Komponenty powinny korzystać wyłącznie z `src/data/repository.ts`.
 
 ## Zdjęcia i licencje
 
@@ -48,4 +50,4 @@ Narzędzie zapisuje WebP o szerokościach 2400 i 600 px, usuwa metadane EXIF ora
 
 ## Weryfikacja przed odbiorem
 
-Po każdym z trzech etapów należy uruchomić typecheck i build. Odbiór wymaga sześciu modeli w katalogu, osi czasu i szczegółach, testu obu motywów na telefonie i komputerze oraz pomiaru Lighthouse mobile na stronie szczegółowej (performance ≥90, accessibility ≥95). Nie wykonano jeszcze tych pomiarów i nie ma deklaracji ich zaliczenia.
+Po każdym z trzech etapów uruchom `npm run typecheck` i `npm run build`. Przed publikacją sprawdź sześć modeli w katalogu, osi czasu i szczegółach, oba motywy na telefonie i komputerze oraz Lighthouse mobile na stronie szczegółowej (performance ≥90, accessibility ≥95). Worker publikuje wyłącznie zasoby statyczne z fallbackiem SPA.

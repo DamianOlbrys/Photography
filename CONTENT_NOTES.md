@@ -1,8 +1,8 @@
-# Uwagi do treści — materiał w przygotowaniu
+# Uwagi do treści
 
-## Blokada zgodności modelu
+## Zgodność modelu
 
-W przekazanej wiadomości nie ma przywołanej sekcji „Data model” ani pełnej wcześniejszej specyfikacji. Nie utworzono zastępczego schematu danych, ponieważ nie można potwierdzić zgodności nazw pól, enumów i relacji 1:1 z przyszłym D1. Poniższe ustalenia są materiałem do dalszego opracowania.
+W przekazanej wiadomości nie było przywołanej sekcji „Data model”. Właściciel projektu zgodził się na zaproponowanie modelu, który jest zadeklarowany w `src/data/types.ts`. Przy późniejszym etapie D1 należy zachować te nazwy pól i enumy albo przygotować jawną migrację. Poniżej są fakty wymagające przeglądu merytorycznego.
 
 ## Zweryfikowane źródła historyczne
 
@@ -27,16 +27,17 @@ W przekazanej wiadomości nie ma przywołanej sekcji „Data model” ani pełne
 
 ## Materiały Wikimedia Commons
 
-Pełne źródła 12 wybranych fotografii (po dwie na model), autorów, licencje i uzasadnienie identyfikacji zawiera `research/commons-sources.json`. `research/media-manifest.json` opisuje tylko zdjęcia już pobrane i przetworzone; jest to manifest roboczy, nie deklaracja docelowego schematu D1.
+Pełne źródła 12 wybranych fotografii (po dwie na model), autorów, licencje i uzasadnienie identyfikacji zawiera `research/commons-sources.json`. `research/media-manifest.json` opisuje przetworzone zdjęcia; jest to manifest roboczy, nie deklaracja docelowego schematu D1.
 
-- Pobrano i przetworzono sześć fotografii: po dwie dla Leica I, Rolleiflex Original i Nikon F. Każda ma pełną wersję WebP 2400 px i miniaturę 600 px. Rzeczywiste wymiary i kolory dominujące są w manifeście.
+- Pobrano i przetworzono 12 fotografii: po dwie dla każdego aparatu. Każda ma pełną wersję WebP 2400 px i miniaturę 600 px. Rzeczywiste wymiary i kolory dominujące są w manifeście.
 - Zdjęcie `Rolleiflex Original.jpg` ma źródłową szerokość 1496 px, a `Rolleiflex p1040349.jpg` tylko 436 px. Powiększenie do 2400 px spełnia rozmiar pliku, ale nie daje dodatkowych szczegółów. Drugie ujęcie nadaje się przede wszystkim do pomocniczego widoku; słabą jakość należy ujawnić przy publikacji.
 - `Leica-I-1.jpg`: autorem jest Rama, obecna wersja na Commons ma korektę barwy od Wikipeder; trzeba zachować tę informację w podpisie modyfikacji.
 - `TAG Nikon F.jpg`: wymagany podpis autora „Thomas Good / NLN”. Zdjęcie przedstawia egzemplarz z 1971 r., nie egzemplarz z roku premiery modelu.
 - Drugie zdjęcie Nikona przedstawia dwa korpusy z wizjerami Photomic FTN, w tym wersję z niemiecką nazwą Nikkor F. Podpis powinien to wyjaśniać.
-- Fotografie Canona, Polaroida i Zenita zostały wybrane, ale nie zostały pobrane. Serwer Wikimedia zwrócił HTTP 429 z `Retry-After: 600`; dalsze pobieranie przerwano, respektując limit.
+- Pobieranie fotografii Canona, Polaroida i Zenita zostało dokończone po przerwie wymaganej przez serwer Wikimedia (HTTP 429).
 - Docelowo trzeba wyświetlać autora, licencję z odnośnikiem, stronę Commons i informację „zmiana rozmiaru i konwersja do WebP” przy każdej fotografii, w tym w lightboksie.
 
-## Status
+## Pozostałe uwagi
 
-To dokument roboczy. Brak modelu danych uniemożliwia zamknięcie etapu 1. Nie istnieją jeszcze rekordy, repozytorium dostępu do danych ani strony aplikacji. Nie wykonano typecheck/build kompletnej aplikacji ani Lighthouse. Nie opublikowano repozytorium ani Workera.
+- Tylko Rolleiflex ma zdjęcie źródłowe wyraźnie mniejsze niż docelowy plik. Najmniejsze ujęcie ma 436 × 640 px. Użycie go jako pomocniczego zdjęcia jest kompromisem jakościowym.
+- Strona aparatu nie ma osobnych tagów OG ani indywidualnego `title` w HTML odpowiedzi Workera. Metadane szczegółowe są ustawiane po załadowaniu SPA. Wstrzykiwanie OG należy do zaplanowanego późniejszego etapu.
