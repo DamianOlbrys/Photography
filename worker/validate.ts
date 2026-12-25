@@ -87,6 +87,11 @@ export const model = z
       [...c.photos, ...c.sources].every((x) => x.camera_id === c.id),
   );
 
+export const brandStory = z.object({
+  name: short,
+  description: z.string().trim().max(10000),
+});
+
 /** Zwraca pełny adres https, null dla pustego pola albo undefined, gdy to nie Facebook. */
 export function facebookUrl(value: unknown): string | null | undefined {
   if (value === null || value === '') return null;

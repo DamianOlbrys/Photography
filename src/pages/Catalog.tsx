@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { cameraCount } from '../data/editor';
-import { getFilterOptions, listCameras } from '../data/repository';
-import { useResource } from '../hooks';
-import { Card, ErrorState, Icon, Loading } from '../ui';
+import {
+  filterCameras,
+  getBrandStories,
+  isAdmin,
+  listCameras,
+  saveBrandStory,
+  uniqueSorted,
+} from '../data/repository';
+import { useResource, useUnsavedGuard } from '../hooks';
+import { Card, ErrorState, Icon, Loading, Paragraphs } from '../ui';
 function setParam(key: string, value: string) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(key, value);
@@ -10,13 +17,83 @@ function setParam(key: string, value: string) {
   history.replaceState({}, '', url.pathname + url.search);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
+function StoryForm({
+  brand,
+  story,
+  close,
+  saved,
+}: {
+  brand: string;
+  story: string;
+  close: () => void;
+  saved: (text: string) => void;
+}) {
+  const [text, setText] = useState(story);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const dirty = useRef(false);
+  useUnsavedGuard(dirty);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { description } = await saveBrandStory(brand, text);
+      dirty.current = false;
+      saved(description);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : 'Nie udało się połączyć z serwerem.',
+      );
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit}>
+      <textarea
+        autoFocus
+        aria-label={'Opis marki ' + brand}
+        rows={10}
+        maxLength={10000}
+        value={text}
+        disabled={busy}
+        placeholder="Napisz o historii firmy. Oddziel akapity pustą linią."
+        onChange={(e) => {
+          dirty.current = e.target.value !== story;
+          setText(e.target.value);
+        }}
+      />
+      {error && <p role="alert">{error}</p>}
+      <div className="brand-actions">
+        <button className="button" disabled={busy}>
+          {busy ? 'Zapisuję…' : 'Zapisz opis'}
+        </button>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={busy}
+          onClick={() => {
+            if (
+              !dirty.current ||
+              window.confirm('Odrzucić niezapisane zmiany?')
+            )
+              close();
+          }}
+        >
+          Anuluj
+        </button>
+      </div>
+    </form>
+  );
+}
 export function Catalog({ query }: { query: string }) {
   const params = new URLSearchParams(query);
   const search = params.get('q') ?? '';
-  const brand = params.get('brand') ?? '';
   const country = params.get('country') ?? '';
   const sort = params.get('sort') ?? 'oldest';
   const [draft, setDraft] = useState(search);
+  const [edited, setEdited] = useState('');
+  const [changed, setChanged] = useState<Record<string, string>>({});
   useEffect(() => {
     document.title = 'Kolekcja — Atlas aparatów';
   }, []);
@@ -30,25 +107,42 @@ export function Catalog({ query }: { query: string }) {
     return () => clearTimeout(timer);
   }, [draft, search]);
   const { data, error } = useResource(
-    () =>
-      listCameras({
-        search,
-        brand,
-        country,
-        sort: sort as 'oldest' | 'newest' | 'name',
-      }),
-    query,
+    () => Promise.all([listCameras(), getBrandStories()]),
+    'catalog',
   );
-  const { data: options } = useResource(getFilterOptions, 'filters', false);
+  const { data: admin } = useResource(isAdmin, 'admin', false);
+  if (error) return <ErrorState />;
+  if (!data) return <Loading />;
+  const [all, stories] = data;
+  // Zawsze jest wybrana jedna marka. Szukanie i kraj zawężają listę marek.
+  const matching = filterCameras(all, {
+    search,
+    country,
+    sort: sort as 'oldest' | 'newest' | 'name',
+  });
+  const brands = uniqueSorted(
+    (matching.length ? matching : all).map((c) => c.brand),
+  );
+  const wanted = params.get('brand') ?? '';
+  const brand = brands.includes(wanted) ? wanted : (brands[0] ?? '');
+  const cameras = matching.filter((c) => c.brand === brand);
+  const story = changed[brand] ?? stories?.get(brand) ?? '';
+  const editing = edited === brand;
+  const narrowed = !!(search || country);
+  const link = (name: string) => {
+    const next = new URLSearchParams(query);
+    next.set('brand', name);
+    return '/aparaty?' + next;
+  };
   return (
     <div className="wrap page">
       <div className="page-heading">
         <p className="eyebrow">
-          <span className="small-square" /> KOLEKCJA{' '}
-          {options && ' / ' + options.count.toUpperCase()}
+          <span className="small-square" /> KOLEKCJA /{' '}
+          {cameraCount(all.length).toUpperCase()}
         </p>
         <h1>Aparaty z historią.</h1>
-        <p>Szukaj, filtruj i przyjrzyj się detalom.</p>
+        <p>Wybierz markę, poznaj jej historię i przyjrzyj się aparatom.</p>
       </div>
       <section className="filters" aria-label="Filtry aparatów">
         <label className="search-field">
@@ -58,6 +152,7 @@ export function Catalog({ query }: { query: string }) {
             type="search"
             placeholder="Szukaj nazwy, marki, opisu…"
             value={draft}
+            disabled={editing}
             onChange={(event) => setDraft(event.target.value)}
           />
         </label>
@@ -65,10 +160,10 @@ export function Catalog({ query }: { query: string }) {
           <span className="sr-only">Marka</span>
           <select
             value={brand}
+            disabled={editing}
             onChange={(event) => setParam('brand', event.target.value)}
           >
-            <option value="">Wszystkie marki</option>
-            {options?.brands.map((item) => (
+            {brands.map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -77,10 +172,11 @@ export function Catalog({ query }: { query: string }) {
           <span className="sr-only">Kraj produkcji</span>
           <select
             value={country}
+            disabled={editing}
             onChange={(event) => setParam('country', event.target.value)}
           >
             <option value="">Wszystkie kraje</option>
-            {options?.countries.map((item) => (
+            {uniqueSorted(all.map((c) => c.country)).map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -89,6 +185,7 @@ export function Catalog({ query }: { query: string }) {
           <span className="sr-only">Sortuj</span>
           <select
             value={sort}
+            disabled={editing}
             onChange={(event) => setParam('sort', event.target.value)}
           >
             <option value="oldest">Od najstarszych</option>
@@ -97,37 +194,81 @@ export function Catalog({ query }: { query: string }) {
           </select>
         </label>
       </section>
-      {error ? (
-        <ErrorState />
-      ) : !data ? (
-        <Loading />
-      ) : (
-        <>
-          <div className="result-row">
-            <span>{cameraCount(data.length)}</span>
-            {query && (
-              <a href="/aparaty">
-                Wyczyść filtry <Icon name="close" size={15} />
-              </a>
-            )}
-          </div>
-          {data.length ? (
-            <div className="camera-grid catalog-grid">
-              {data.map((item, index) => (
-                <Card key={item.id} camera={item} index={index} />
+      <div className="result-row">
+        <span>{cameraCount(cameras.length)}</span>
+        {narrowed && cameras.length > 0 && brands.length > 1 && (
+          <span className="other-brands">
+            Pasują też:{' '}
+            {brands
+              .filter((name) => name !== brand)
+              .map((name) => (
+                <a key={name} href={link(name)}>
+                  {name}
+                </a>
               ))}
+          </span>
+        )}
+        {narrowed && (
+          <a href={'/aparaty?brand=' + encodeURIComponent(brand)}>
+            Wyczyść filtry <Icon name="close" size={15} />
+          </a>
+        )}
+      </div>
+      {cameras.length ? (
+        <>
+          <section className="brand-story">
+            <div>
+              <p className="eyebrow">O MARCE</p>
+              <h2>{brand}</h2>
+              {admin && stories && !editing && (
+                <button
+                  className="button secondary"
+                  onClick={() => setEdited(brand)}
+                >
+                  <Icon name="edit" size={16} />
+                  {story ? 'Edytuj opis' : 'Dodaj opis'}
+                </button>
+              )}
             </div>
-          ) : (
-            <div className="empty-state">
-              <Icon name="search" size={36} />
-              <h2>Nic nie znaleźliśmy.</h2>
-              <p>Zmień hasło albo filtry, by wrócić do kolekcji.</p>
-              <a className="button secondary" href="/aparaty">
-                Pokaż wszystkie aparaty
-              </a>
+            <div className="story-text">
+              {editing ? (
+                <StoryForm
+                  key={brand}
+                  brand={brand}
+                  story={story}
+                  close={() => setEdited('')}
+                  saved={(text) => {
+                    setChanged({ ...changed, [brand]: text });
+                    setEdited('');
+                  }}
+                />
+              ) : story ? (
+                <Paragraphs text={story} />
+              ) : (
+                admin && (
+                  <p className="brand-empty">
+                    Ta marka nie ma jeszcze opisu. Tę wskazówkę widzisz tylko
+                    Ty.
+                  </p>
+                )
+              )}
             </div>
-          )}
+          </section>
+          <div className="camera-grid catalog-grid">
+            {cameras.map((item, index) => (
+              <Card key={item.id} camera={item} index={index} />
+            ))}
+          </div>
         </>
+      ) : (
+        <div className="empty-state">
+          <Icon name="search" size={36} />
+          <h2>Nic nie znaleźliśmy.</h2>
+          <p>Zmień hasło albo filtry, by wrócić do kolekcji.</p>
+          <a className="button secondary" href="/aparaty">
+            Wyczyść filtry
+          </a>
+        </div>
       )}
     </div>
   );

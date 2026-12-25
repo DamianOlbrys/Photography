@@ -93,7 +93,7 @@ export function Home() {
             <h2>Różne punkty widzenia.</h2>
           </div>
           <a className="text-link" href="/aparaty">
-            Wszystkie aparaty{' '}
+            Zobacz kolekcję{' '}
             <span className="count">{String(all.length).padStart(2, '0')}</span>
             <Icon />
           </a>

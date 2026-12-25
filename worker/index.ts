@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { bodyLimit } from 'hono/body-limit';
 import { licenses } from '../src/data/editor';
 import type { CameraDetail } from '../src/data/types';
-import { facebookUrl, model, webp } from './validate';
+import { brandStory, facebookUrl, model, webp } from './validate';
 
 type Env = {
   Bindings: { DB: D1Database; LOGIN_LIMIT: RateLimit };
@@ -46,6 +46,12 @@ app.get('/api/cameras', async (c) => {
   return c.json(
     results.map(({ data, revision }) => ({ ...JSON.parse(data), revision })),
   );
+});
+app.get('/api/brands', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT name,description FROM brands',
+  ).all<{ name: string; description: string }>();
+  return c.json(results);
 });
 app.get('/api/settings', async (c) => {
   const facebook_url = await c.env.DB.prepare(
@@ -133,6 +139,23 @@ app.post('/api/admin/logout', async (c) => {
     .run();
   deleteCookie(c, cookie, { secure: true, path: '/' });
   return c.json({ ok: true });
+});
+app.post('/api/admin/brands', bodyLimit({ maxSize: 60000 }), async (c) => {
+  const parsed = brandStory.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success)
+    return c.json({ error: 'Opis marki może mieć do 10 000 znaków.' }, 400);
+  const { name, description } = parsed.data;
+  const db = c.env.DB;
+  await (
+    description
+      ? db
+          .prepare(
+            'INSERT INTO brands VALUES (?,?) ON CONFLICT(name) DO UPDATE SET description=excluded.description',
+          )
+          .bind(name, description)
+      : db.prepare('DELETE FROM brands WHERE name=?').bind(name)
+  ).run();
+  return c.json({ name, description });
 });
 app.post('/api/admin/settings', bodyLimit({ maxSize: 3000 }), async (c) => {
   const body = await c.req.json().catch(() => null);
@@ -275,6 +298,27 @@ app.post(
       throw e;
     }
     return c.json({ ...camera, revision: revision + 1 }, before ? 200 : 201);
+  },
+);
+app.post(
+  '/api/admin/cameras/delete',
+  bodyLimit({ maxSize: 1000 }),
+  async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (typeof body?.id !== 'string' || !Number.isInteger(body.revision))
+      return c.json({ error: 'Nie wskazano aparatu do usunięcia.' }, 400);
+    // Zdjęcia wpisu usuwa ON DELETE CASCADE w tabeli media.
+    const removed = await c.env.DB.prepare(
+      'DELETE FROM cameras WHERE id=? AND revision=? RETURNING id',
+    )
+      .bind(body.id, body.revision)
+      .first();
+    if (!removed)
+      return c.json(
+        { error: 'Ten wpis zmienił się lub już nie istnieje. Odśwież panel.' },
+        409,
+      );
+    return c.json({ ok: true });
   },
 );
 export default app;

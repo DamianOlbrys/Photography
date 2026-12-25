@@ -97,6 +97,19 @@ assert.equal(unsigned.status, 201);
 const [ownPhoto] = (await unsigned.json()).photos;
 assert.equal(ownPhoto.credit_author, '');
 assert.equal(ownPhoto.license_url, null);
+const ownEntry = (await list()).find((c) => c.id === own.id);
+const drop = (id, revision, h = headers) =>
+  post('admin/cameras/delete', JSON.stringify({ id, revision }), h);
+assert.equal((await drop(own.id, ownEntry.revision, auth)).status, 401);
+assert.equal((await drop(own.id, ownEntry.revision + 1)).status, 409);
+assert.equal((await drop(own.id)).status, 400);
+assert.equal((await fetch(base + ownPhoto.url)).status, 200);
+const total = (await list()).length;
+assert.equal((await drop(own.id, ownEntry.revision)).status, 200);
+assert.equal((await list()).length, total - 1);
+assert(!(await list()).some((c) => c.id === own.id));
+assert.equal((await fetch(base + ownPhoto.url)).status, 404);
+assert.equal((await drop(own.id, ownEntry.revision)).status, 409);
 const nikon = catalog.find((c) => c.slug === 'nikon-f');
 const resaved = await save(nikon);
 assert.equal(resaved.status, 200);
@@ -121,8 +134,23 @@ assert.equal((await settings()).facebook_url, 'https://facebook.com/atlas');
 assert.equal((await link('')).status, 200);
 assert.equal((await settings()).facebook_url, null);
 if (before) assert.equal((await link(before)).status, 200);
+const stories = async () => await (await fetch(base + '/api/brands')).json();
+const tell = (name, description, h = headers) =>
+  post('admin/brands', JSON.stringify({ name, description }), h);
+const brand = 'Marka testowa ' + crypto.randomUUID();
+assert.equal((await tell(brand, 'x', auth)).status, 401);
+assert.equal((await tell('', 'x')).status, 400);
+assert.equal((await tell(brand, 'x'.repeat(10001))).status, 400);
+assert.equal((await tell(brand, 'Ł'.repeat(10000))).status, 200);
+assert.equal((await tell(brand, ' Pierwszy.\n\nDrugi. ')).status, 200);
+assert.equal(
+  (await stories()).find((b) => b.name === brand).description,
+  'Pierwszy.\n\nDrugi.',
+);
+assert.equal((await tell(brand, '')).status, 200);
+assert(!(await stories()).some((b) => b.name === brand));
 assert.equal((await post('admin/logout', '', headers)).status, 200);
 assert.equal((await save(row)).status, 401);
 console.log(
-  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, zdjęcie bez podpisu, zachowanie podpisów, link do Facebooka, wylogowanie',
+  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, zdjęcie bez podpisu, usunięcie wpisu, zachowanie podpisów, opis marki, link do Facebooka, wylogowanie',
 );

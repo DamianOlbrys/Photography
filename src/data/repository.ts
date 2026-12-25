@@ -1,5 +1,4 @@
 import type { CameraDetail, CameraFilters, SiteSettings } from './types';
-import { cameraCount } from './editor';
 type RecordWithRevision = CameraDetail & { revision: number };
 let pending: Promise<RecordWithRevision[]> | null = null;
 export async function request<T>(url: string, body?: BodyInit): Promise<T> {
@@ -23,14 +22,50 @@ function fetchCatalog() {
     },
   ));
 }
+// Znacznik oszczędza zwykłym gościom zapytania o sesję. Uprawnienia sprawdza serwer.
+const adminMark = 'atlas-admin';
+function markAdmin(on: boolean) {
+  try {
+    if (on) localStorage.setItem(adminMark, '1');
+    else localStorage.removeItem(adminMark);
+  } catch {}
+}
 export async function adminSession() {
   const response = await fetch('/api/admin/session', { cache: 'no-store' });
-  if (response.status === 401) return false;
+  if (response.status === 401) {
+    markAdmin(false);
+    return false;
+  }
   if (!response.ok) throw new Error('Błąd serwera');
-  return (await response.json()).ok === true;
+  const ok = (await response.json()).ok === true;
+  markAdmin(ok);
+  return ok;
 }
-export const login = (key: string) => request('/api/login', key);
-export const logout = () => request('/api/admin/logout', '');
+export async function isAdmin() {
+  try {
+    return !!localStorage.getItem(adminMark) && (await adminSession());
+  } catch {
+    return false;
+  }
+}
+export async function login(key: string) {
+  await request('/api/login', key);
+  markAdmin(true);
+}
+export async function logout() {
+  await request('/api/admin/logout', '');
+  markAdmin(false);
+}
+/** Opisy marek według nazwy. Null, gdy nie udało się ich wczytać. */
+export const getBrandStories = () =>
+  request<{ name: string; description: string }[]>('/api/brands')
+    .then((all) => new Map(all.map((b) => [b.name, b.description])))
+    .catch(() => null);
+export const saveBrandStory = (name: string, description: string) =>
+  request<{ name: string; description: string }>(
+    '/api/admin/brands',
+    JSON.stringify({ name, description }),
+  );
 export const getAdminCatalog = fetchCatalog;
 export const getSettings = () => request<SiteSettings>('/api/settings');
 export const saveSettings = (settings: SiteSettings) =>
@@ -49,16 +84,18 @@ export function publish(
   }
   return request<RecordWithRevision>('/api/admin/cameras', body);
 }
+export const removeCamera = (id: string, revision: number) =>
+  request('/api/admin/cameras/delete', JSON.stringify({ id, revision }));
 const normalize = (value: string) =>
   value
     .toLocaleLowerCase('pl')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/g, 'l');
-export async function listCameras(
+export function filterCameras(
+  cameras: CameraDetail[],
   filters: CameraFilters = {},
-): Promise<CameraDetail[]> {
-  const cameras = await fetchCatalog();
+): CameraDetail[] {
   const search = normalize(filters.search?.trim() ?? '');
   const result = cameras.filter(
     (camera) =>
@@ -77,6 +114,11 @@ export async function listCameras(
         : (a.year_introduced ?? Infinity) - (b.year_introduced ?? Infinity),
   );
   return result;
+}
+export async function listCameras(
+  filters: CameraFilters = {},
+): Promise<CameraDetail[]> {
+  return filterCameras(await fetchCatalog(), filters);
 }
 export async function getCameraBySlug(
   slug: string,
@@ -116,13 +158,5 @@ export async function getCameraContext(slug: string) {
     next: index >= 0 ? (all[index + 1] ?? null) : null,
   };
 }
-export async function getFilterOptions() {
-  const cameras = await fetchCatalog();
-  return {
-    count: cameraCount(cameras.length),
-    brands: [...new Set(cameras.map((item) => item.brand))].sort(),
-    countries: [...new Set(cameras.map((item) => item.country))].sort((a, b) =>
-      a.localeCompare(b, 'pl'),
-    ),
-  };
-}
+export const uniqueSorted = (values: string[]) =>
+  [...new Set(values)].sort((a, b) => a.localeCompare(b, 'pl'));

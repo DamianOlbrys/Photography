@@ -7,6 +7,7 @@ export function Icon({
 }: {
   name?:
     | 'edit'
+    | 'trash'
     | 'lock'
     | 'plus'
     | 'upload'
@@ -23,6 +24,7 @@ export function Icon({
 }) {
   const paths = {
     edit: 'M4 20l5-1L21 7l-4-4L5 15l-1 5 M14 6l4 4',
+    trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
     lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
     plus: 'M4 12h16 M12 4v16',
     upload: 'M4 16v4h16v-4 M12 15V3 M6 9l6-6 6 6',
@@ -255,6 +257,11 @@ export function Card({
       </div>
     </article>
   );
+}
+export function Paragraphs({ text }: { text: string }) {
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph, index) => <p key={index}>{paragraph}</p>);
 }
 export function Loading() {
   return (

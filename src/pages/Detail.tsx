@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { getCameraBySlug, getCameraContext } from '../data/repository';
+import {
+  getBrandStories,
+  getCameraBySlug,
+  getCameraContext,
+} from '../data/repository';
 import type { Photo } from '../data/types';
 import { useResource } from '../hooks';
 import {
@@ -9,6 +13,7 @@ import {
   Icon,
   Loading,
   NotFound,
+  Paragraphs,
 } from '../ui';
 function Lightbox({
   photos,
@@ -99,11 +104,11 @@ function Lightbox({
   );
 }
 export function Detail({ slug }: { slug: string }) {
-  const {
-    data: camera,
-    error,
-    loading,
-  } = useResource(() => getCameraBySlug(slug), slug);
+  const { data, error, loading } = useResource(
+    () => Promise.all([getCameraBySlug(slug), getBrandStories()]),
+    slug,
+  );
+  const camera = data?.[0];
   const { data: context } = useResource(
     () => getCameraContext(slug),
     `context:${slug}`,
@@ -121,12 +126,15 @@ export function Detail({ slug }: { slug: string }) {
   const photos = camera.photos.filter((item) => item.kind === 'camera');
   const samples = camera.photos.filter((item) => item.kind === 'sample');
   const primary = photos[0];
+  const story = data?.[1]?.get(camera.brand);
   return (
     <div className="wrap detail-page">
       <nav className="breadcrumbs" aria-label="Ścieżka strony">
         <a href="/">Strona główna</a>
         <span>/</span>
-        <a href="/aparaty">Kolekcja</a>
+        <a href={`/aparaty?brand=${encodeURIComponent(camera.brand)}`}>
+          Kolekcja
+        </a>
         <span>/</span>
         <span aria-current="page">{camera.name}</span>
       </nav>
@@ -152,6 +160,17 @@ export function Detail({ slug }: { slug: string }) {
           )}
         </div>
       </section>
+      {story && (
+        <section className="brand-story">
+          <div>
+            <p className="eyebrow">O MARCE</p>
+            <h2>{camera.brand}</h2>
+          </div>
+          <div className="story-text">
+            <Paragraphs text={story} />
+          </div>
+        </section>
+      )}
       <section
         className={photos.length < 2 ? 'gallery solo' : 'gallery'}
         aria-label={`Galeria ${camera.name}`}
@@ -205,9 +224,7 @@ export function Detail({ slug }: { slug: string }) {
           </h2>
         </div>
         <div className="story-text">
-          {camera.description_md.split(/\n\s*\n/).map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+          <Paragraphs text={camera.description_md} />
         </div>
       </article>
       {samples.length > 0 && (
@@ -224,21 +241,6 @@ export function Detail({ slug }: { slug: string }) {
               </figure>
             ))}
           </div>
-        </section>
-      )}
-      {camera.sources.length > 0 && (
-        <section className="source-section">
-          <p className="eyebrow">ŹRÓDŁA HISTORYCZNE</p>
-          {camera.sources.map((source) => (
-            <a
-              key={source.id}
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {source.title} ↗
-            </a>
-          ))}
         </section>
       )}
       <nav className="prev-next" aria-label="Sąsiednie aparaty">

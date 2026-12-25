@@ -6,13 +6,15 @@ import {
   login,
   logout,
   publish,
+  removeCamera,
   saveSettings,
+  uniqueSorted,
 } from '../data/repository';
 import { type CameraDetail, type Photo } from '../data/types';
 import { blankCamera, uniqueSlug, cameraCount } from '../data/editor';
 import { preparePhoto, type Pair } from '../data/preparePhoto';
 import { Credit, ErrorState, Icon, Loading } from '../ui';
-import { useResource } from '../hooks';
+import { useResource, useUnsavedGuard } from '../hooks';
 import './admin.css';
 
 type Entry = CameraDetail & { revision: number };
@@ -153,12 +155,37 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
   const [saved, setSaved] = useState<Entry | null>(null);
   const [filter, setFilter] = useState('');
   const [problem, setProblem] = useState('');
+  const [removed, setRemoved] = useState('');
+  const [removing, setRemoving] = useState(false);
   const { data: items, error } = useResource(getAdminCatalog, String(version));
   function choose(entry: Entry | null) {
     setCurrent(entry);
     setSaved(null);
+    setRemoved('');
     setProblem('');
     window.scrollTo(0, 0);
+  }
+  async function remove(entry: Entry) {
+    if (
+      !window.confirm(
+        `Usunąć „${entry.name}” razem ze zdjęciami? Tego nie można cofnąć w panelu.`,
+      )
+    )
+      return;
+    setRemoving(true);
+    setSaved(null);
+    setRemoved('');
+    setProblem('');
+    try {
+      await removeCamera(entry.id, entry.revision);
+      setRemoved(entry.name);
+      setVersion(version + 1);
+    } catch (e) {
+      setProblem(message(e));
+    } finally {
+      setRemoving(false);
+      window.scrollTo(0, 0);
+    }
   }
   if (error) return <ErrorState />;
   if (!items) return <Loading />;
@@ -167,6 +194,7 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
       <Editor
         initial={current}
         taken={items.map((c) => c.slug)}
+        brands={uniqueSorted(items.map((c) => c.brand))}
         cancel={() => choose(null)}
         saved={(item) => {
           choose(null);
@@ -214,6 +242,11 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
           <a href={'/aparaty/' + saved.slug}>Zobacz wpis ↗</a>
         </p>
       )}
+      {removed && (
+        <p className="saved" role="status">
+          Usunięto „{removed}”.
+        </p>
+      )}
       <Settings />
       <div className="admin-tools">
         <span>{cameraCount(items.length)}</span>
@@ -244,14 +277,25 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
                 </p>
                 {pic && <Credit photo={pic} />}
               </div>
-              <button
-                className="quiet"
-                aria-label={'Edytuj ' + item.name}
-                onClick={() => choose(item)}
-              >
-                <Icon name="edit" size={17} />
-                <span>Edytuj</span>
-              </button>
+              <div className="entry-actions">
+                <button
+                  className="quiet"
+                  aria-label={'Edytuj ' + item.name}
+                  onClick={() => choose(item)}
+                >
+                  <Icon name="edit" size={17} />
+                  <span>Edytuj</span>
+                </button>
+                <button
+                  className="quiet"
+                  aria-label={'Usuń ' + item.name}
+                  disabled={removing}
+                  onClick={() => void remove(item)}
+                >
+                  <Icon name="trash" size={17} />
+                  <span>Usuń</span>
+                </button>
+              </div>
             </li>
           );
         })}
@@ -266,11 +310,13 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
 function Editor({
   initial,
   taken,
+  brands,
   cancel,
   saved,
 }: {
   initial: Entry;
   taken: string[];
+  brands: string[];
   cancel: () => void;
   saved: (value: Entry) => void;
 }) {
@@ -284,33 +330,10 @@ function Editor({
   const urls = useRef(new Set<string>());
   const picker = useRef<HTMLInputElement>(null);
   const cover = item.photos.find((p) => p.kind === 'camera');
+  useUnsavedGuard(dirty);
   useEffect(() => {
     const blobs = urls.current;
-    const warn = (e: BeforeUnloadEvent) => {
-      if (dirty.current) {
-        e.preventDefault();
-        e.returnValue = true;
-      }
-    };
-    const click = (e: MouseEvent) => {
-      if (
-        !dirty.current ||
-        !(e.target as Element).closest('a:not([target])') ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey
-      )
-        return;
-      if (!window.confirm('Opuścić edytor i odrzucić niezapisane zmiany?'))
-        e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    document.addEventListener('click', click, true);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-      document.removeEventListener('click', click, true);
-      blobs.forEach((u) => URL.revokeObjectURL(u));
-    };
+    return () => blobs.forEach((u) => URL.revokeObjectURL(u));
   }, []);
   function update(patch: Partial<CameraDetail>) {
     dirty.current = true;
@@ -418,9 +441,15 @@ function Editor({
                   required
                   maxLength={120}
                   value={item.brand}
+                  list="brands"
                   placeholder="np. Olympus"
                   onChange={(e) => update({ brand: e.target.value })}
                 />
+                <datalist id="brands">
+                  {brands.map((b) => (
+                    <option key={b} value={b} />
+                  ))}
+                </datalist>
               </label>
               <label>
                 Kraj produkcji

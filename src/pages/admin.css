@@ -128,9 +128,14 @@
 .entry-info .credit {
   margin: 2px 0 0;
 }
-.entries .quiet,
+.entry-actions,
 .remove {
   margin-left: auto;
+}
+.entry-actions {
+  display: flex;
+  gap: 22px;
+  flex-shrink: 0;
 }
 .quiet {
   display: inline-flex;
@@ -351,6 +356,9 @@
   .entry-image {
     flex-basis: 76px;
     height: 64px;
+  }
+  .entry-actions {
+    gap: 2px;
   }
   .entries .quiet span {
     display: none;

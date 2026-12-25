@@ -1,0 +1,1 @@
+CREATE TABLE brands (name TEXT PRIMARY KEY NOT NULL, description TEXT NOT NULL);
