@@ -1,2 +1,30 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#151818"/><meta name="description" content="Aparaty, które zmieniły sposób patrzenia. Odkrywaj historię fotografii, konstrukcje i detale w Atlasie aparatów."/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><title>Atlas aparatów — historia zapisana w konstrukcji</title><script>document.documentElement.classList.add('booting');try{document.documentElement.dataset.theme=localStorage.getItem('atlas-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}const slug=location.pathname.match(/^\/aparaty\/([a-z0-9-]+)$/)?.[1];if(['leica-i','rolleiflex-original','nikon-f','zenit-e','polaroid-sx-70','canon-ae-1'].includes(slug)){const link=document.createElement('link');link.rel='preload';link.as='image';link.type='image/webp';link.href=`/images/cameras/${slug}/camera-1-thumb.webp`;document.head.append(link)}</script></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="pl"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#151818"/><meta name="description" content="Aparaty, które zmieniły sposób patrzenia. Odkrywaj historię fotografii, konstrukcje i detale w Atlasie aparatów."/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><title>Atlas aparatów — historia zapisana w konstrukcji</title><script>
+// W trakcie wdrożenia serwer może chwilowo nie mieć plików nowej wersji. Strona ponawia wtedy próbę, najwyżej 3 razy na minutę.
+(() => {
+  let waiting = false;
+  function retry() {
+    if (waiting) return;
+    waiting = true;
+    let tries = 3;
+    try {
+      const last = JSON.parse(sessionStorage.getItem('atlas-retry') || '{}');
+      tries = Date.now() - last.time < 60000 ? last.tries : 0;
+      if (tries < 3) sessionStorage.setItem('atlas-retry', JSON.stringify({ tries: tries + 1, time: Date.now() }));
+    } catch { tries = 3; }
+    const again = tries < 3;
+    if (again) setTimeout(() => location.reload(), [1000, 3000, 8000][tries]);
+    if (tries) setTimeout(() => {
+      const root = document.getElementById('root');
+      if (!root || root.childElementCount) return;
+      document.documentElement.classList.remove('booting');
+      root.innerHTML = '<p style="font:18px/1.6 system-ui,sans-serif;text-align:center;padding:20vh 24px">Strona właśnie się aktualizuje.<br>' + (again ? 'Za chwilę odświeży się sama.' : 'Odśwież ją za chwilę.') + '</p>';
+    }, 500);
+  }
+  addEventListener('error', (e) => {
+    const file = e.target && (e.target.src || e.target.href);
+    if (typeof file === 'string' && file.startsWith(location.origin + '/assets/')) retry();
+  }, true);
+  addEventListener('vite:preloadError', retry);
+})();
+</script><script>document.documentElement.classList.add('booting');try{document.documentElement.dataset.theme=localStorage.getItem('atlas-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}const slug=location.pathname.match(/^\/aparaty\/([a-z0-9-]+)$/)?.[1];if(['leica-i','rolleiflex-original','nikon-f','zenit-e','polaroid-sx-70','canon-ae-1'].includes(slug)){const link=document.createElement('link');link.rel='preload';link.as='image';link.type='image/webp';link.href=`/images/cameras/${slug}/camera-1-thumb.webp`;document.head.append(link)}</script></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
