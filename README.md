@@ -7,7 +7,7 @@
 W prawym górnym rogu wybierz **Admin** (na małym ekranie ikona kłódki). Wklej prywatny klucz dostępu. Sesja trwa do 12 godzin. Po zakończeniu pracy na wspólnym komputerze wybierz **Wyloguj się**.
 
 1. Kliknij **Dodaj aparat** lub ołówek obok istniejącego modelu.
-2. Uzupełnij tytuł, markę, kraj, krótki opis i historię. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste.
+2. Uzupełnij tytuł, markę, model (opcjonalnie), kraj, krótki opis i historię. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste.
 3. Adres powstaje automatycznie z tytułu przy publikacji. Przy edycji pozostaje stały, żeby wcześniejsze linki działały.
 4. Wybierz do sześciu zdjęć. Pierwsze zdjęcie aparatu jest okładką. Możesz wybrać inne. Usunięcie zdjęcia zaczyna obowiązywać dopiero po zapisaniu całego wpisu.
 5. Sprawdź podgląd i kliknij **Opublikuj aparat** lub **Zapisz zmiany**. Zapis od razu trafia do publicznego katalogu. Po zapisaniu kliknij **Zobacz wpis**. Formularz nie zapisuje automatycznie wersji roboczych.

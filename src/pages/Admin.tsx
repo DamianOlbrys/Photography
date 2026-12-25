@@ -452,6 +452,17 @@ function Editor({
                 </datalist>
               </label>
               <label>
+                Model
+                <input
+                  maxLength={120}
+                  value={item.model ?? ''}
+                  placeholder="np. OM-1 (opcjonalnie)"
+                  onChange={(e) => update({ model: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="field-pair">
+              <label>
                 Kraj produkcji
                 <input
                   required
@@ -461,20 +472,20 @@ function Editor({
                   onChange={(e) => update({ country: e.target.value })}
                 />
               </label>
+              <label>
+                Rok premiery
+                <input
+                  type="number"
+                  placeholder="Opcjonalnie"
+                  min={1800}
+                  max={new Date().getFullYear() + 1}
+                  value={item.year_introduced ?? ''}
+                  onChange={(e) =>
+                    update({ year_introduced: Number(e.target.value) || null })
+                  }
+                />
+              </label>
             </div>
-            <label>
-              Rok premiery
-              <input
-                type="number"
-                placeholder="Opcjonalnie"
-                min={1800}
-                max={new Date().getFullYear() + 1}
-                value={item.year_introduced ?? ''}
-                onChange={(e) =>
-                  update({ year_introduced: Number(e.target.value) || null })
-                }
-              />
-            </label>
           </section>
           <section className="edit-group">
             <h2>

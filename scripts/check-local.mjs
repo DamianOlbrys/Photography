@@ -85,6 +85,7 @@ assert.equal((await fetch(base + row.photos[0].url)).status, 404);
 const own = structuredClone(camera);
 own.id = own.specs.camera_id = own.photos[0].camera_id = crypto.randomUUID();
 own.slug = 'test-' + own.id;
+own.model = ' OM-1 ';
 Object.assign(own.photos[0], {
   id: crypto.randomUUID(),
   credit_author: '',
@@ -94,7 +95,9 @@ Object.assign(own.photos[0], {
 });
 const unsigned = await save(own, true);
 assert.equal(unsigned.status, 201);
-const [ownPhoto] = (await unsigned.json()).photos;
+const ownSaved = await unsigned.json();
+assert.equal(ownSaved.model, 'OM-1');
+const [ownPhoto] = ownSaved.photos;
 assert.equal(ownPhoto.credit_author, '');
 assert.equal(ownPhoto.license_url, null);
 const ownEntry = (await list()).find((c) => c.id === own.id);

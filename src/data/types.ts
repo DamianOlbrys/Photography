@@ -15,6 +15,8 @@ export interface Camera {
   slug: string;
   name: string;
   brand: string;
+  /** Wpisy sprzed dodania pola nie mają modelu. */
+  model?: string;
   country: string;
   year_introduced: number | null;
   year_discontinued: number | null;

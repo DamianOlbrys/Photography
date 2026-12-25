@@ -34,6 +34,7 @@ export function blankCamera(): CameraDetail {
     slug: '',
     name: '',
     brand: '',
+    model: '',
     country: '',
     year_introduced: null,
     year_discontinued: null,

@@ -149,6 +149,7 @@ export function Detail({ slug }: { slug: string }) {
           <p>{camera.summary}</p>
           <div className="detail-chips">
             <span>{camera.brand}</span>
+            {camera.model && <span>{camera.model}</span>}
           </div>
         </div>
         <div className="detail-index">

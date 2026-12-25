@@ -43,6 +43,7 @@ export const model = z
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     name: short,
     brand: short,
+    model: z.string().trim().max(120).optional(),
     country: short,
     year_introduced: year,
     year_discontinued: year,
