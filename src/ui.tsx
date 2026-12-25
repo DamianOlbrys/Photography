@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CameraDetail, Photo } from './data/types';
 import { getSettings } from './data/repository';
 export function Icon({
@@ -258,6 +258,65 @@ export function Paragraphs({ text }: { text: string }) {
   return text
     .split(/\n\s*\n/)
     .map((paragraph, index) => <p key={index}>{paragraph}</p>);
+}
+/** Długi opis marki dzieli na krótkie części, żeby kolumny mieściły się na ekranie. */
+function storySections(paragraphs: string[]) {
+  const sections: string[][] = [];
+  let size = Infinity;
+  for (const paragraph of paragraphs) {
+    if (size + paragraph.length > 1800) {
+      sections.push([]);
+      size = 0;
+    }
+    sections[sections.length - 1].push(paragraph);
+    size += paragraph.length;
+  }
+  return sections;
+}
+export function BrandText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  // Krótka pierwsza linia bez kropki na końcu to nagłówek.
+  const titled =
+    lines.length > 1 && lines[0].length <= 120 && !/[.!?…:;,]$/.test(lines[0]);
+  const sections = storySections(titled ? lines.slice(1) : lines);
+  const long = sections.length > 1;
+  const closed = long && !open;
+  const short = text.length < 500;
+  return (
+    <div className="brand-text" ref={box}>
+      {titled && <h3>{lines[0]}</h3>}
+      <div className={closed ? 'brand-sections closed' : 'brand-sections'}>
+        {(closed ? sections.slice(0, 1) : sections).map((section, i) => (
+          <div
+            key={i}
+            className={short ? 'brand-columns short' : 'brand-columns'}
+          >
+            {section.map((paragraph, j) => (
+              <p key={j}>{paragraph}</p>
+            ))}
+          </div>
+        ))}
+      </div>
+      {long && (
+        <button
+          type="button"
+          className="button secondary"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+            if (open) box.current?.closest('.brand-story')?.scrollIntoView();
+          }}
+        >
+          {open ? 'Zwiń historię' : 'Czytaj całą historię'}
+        </button>
+      )}
+    </div>
+  );
 }
 export function Loading() {
   return (

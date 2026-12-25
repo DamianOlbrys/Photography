@@ -9,7 +9,7 @@ import {
   uniqueSorted,
 } from '../data/repository';
 import { useResource, useUnsavedGuard } from '../hooks';
-import { Card, ErrorState, Icon, Loading, Paragraphs } from '../ui';
+import { Card, ErrorState, Icon, Loading, BrandText } from '../ui';
 function setParam(key: string, value: string) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(key, value);
@@ -53,11 +53,11 @@ function StoryForm({
       <textarea
         autoFocus
         aria-label={'Opis marki ' + brand}
-        rows={10}
+        rows={16}
         maxLength={10000}
         value={text}
         disabled={busy}
-        placeholder="Napisz o historii firmy. Oddziel akapity pustą linią."
+        placeholder="Napisz o historii firmy. Każdy akapit zacznij od nowej linii. Krótka pierwsza linia bez kropki będzie nagłówkiem."
         onChange={(e) => {
           dirty.current = e.target.value !== story;
           setText(e.target.value);
@@ -217,9 +217,11 @@ export function Catalog({ query }: { query: string }) {
       {cameras.length ? (
         <>
           <section className="brand-story">
-            <div>
-              <p className="eyebrow">O MARCE</p>
-              <h2>{brand}</h2>
+            <div className="brand-head">
+              <div>
+                <p className="eyebrow">O MARCE</p>
+                <h2>{brand}</h2>
+              </div>
               {admin && stories && !editing && (
                 <button
                   className="button secondary"
@@ -230,7 +232,7 @@ export function Catalog({ query }: { query: string }) {
                 </button>
               )}
             </div>
-            <div className="story-text">
+            <div>
               {editing ? (
                 <StoryForm
                   key={brand}
@@ -243,7 +245,7 @@ export function Catalog({ query }: { query: string }) {
                   }}
                 />
               ) : story ? (
-                <Paragraphs text={story} />
+                <BrandText key={brand} text={story} />
               ) : (
                 admin && (
                   <p className="brand-empty">

@@ -13,6 +13,7 @@ import {
   Icon,
   Loading,
   NotFound,
+  BrandText,
   Paragraphs,
 } from '../ui';
 function Lightbox({
@@ -163,9 +164,7 @@ export function Detail({ slug }: { slug: string }) {
             <p className="eyebrow">O MARCE</p>
             <h2>{camera.brand}</h2>
           </div>
-          <div className="story-text">
-            <Paragraphs text={story} />
-          </div>
+          <BrandText key={camera.brand} text={story} />
         </section>
       )}
       <section
