@@ -86,6 +86,7 @@ const own = structuredClone(camera);
 own.id = own.specs.camera_id = own.photos[0].camera_id = crypto.randomUUID();
 own.slug = 'test-' + own.id;
 own.model = ' OM-1 ';
+own.summary = '';
 Object.assign(own.photos[0], {
   id: crypto.randomUUID(),
   credit_author: '',

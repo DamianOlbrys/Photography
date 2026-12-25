@@ -278,12 +278,7 @@
 }
 .live-copy h2 {
   font-size: 30px;
-  margin: 12px 0;
-}
-.live-copy > p:not(.eyebrow) {
-  color: var(--muted);
-  font-size: 15px;
-  margin-bottom: 18px;
+  margin: 0;
 }
 .publish-bar .admin-note {
   font-size: 13px;

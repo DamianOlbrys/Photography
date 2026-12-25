@@ -244,16 +244,12 @@ export function Card({
         </a>
       </div>
       {photo && <Credit photo={photo} />}
-      <div className="card-meta">
-        <span>{camera.brand}</span>
-        <span>{String(index + 1).padStart(2, '0')}</span>
-      </div>
       <h3>
         <a href={`/aparaty/${camera.slug}`}>{camera.name}</a>
       </h3>
-      <p>{camera.summary}</p>
       <div className="card-bottom">
         <span>{camera.country}</span>
+        <span>{String(index + 1).padStart(2, '0')}</span>
       </div>
     </article>
   );

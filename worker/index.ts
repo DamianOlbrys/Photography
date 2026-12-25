@@ -286,10 +286,7 @@ app.post(
       await db.batch([save, ...writes]);
     } catch (e) {
       if (/UNIQUE constraint/.test(String(e)))
-        return c.json(
-          { error: 'Taki adres już istnieje. Zmień tytuł wpisu.' },
-          409,
-        );
+        return c.json({ error: 'Taki adres już istnieje. Zmień model.' }, 409);
       if (/NOT NULL constraint/.test(String(e)))
         return c.json(
           { error: 'Wpis zmienił się w innej karcie. Odśwież panel.' },

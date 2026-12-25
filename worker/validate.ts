@@ -53,7 +53,7 @@ export const model = z
     film_format: z.enum(
       Object.keys(filmFormatLabels) as (keyof typeof filmFormatLabels)[],
     ),
-    summary: z.string().trim().min(1).max(550),
+    summary: z.string().trim().max(550),
     description_md: z.string().trim().min(1).max(40000),
     predecessor_id: id.nullable(),
     successor_id: id.nullable(),

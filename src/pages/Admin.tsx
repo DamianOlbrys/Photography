@@ -11,7 +11,13 @@ import {
   uniqueSorted,
 } from '../data/repository';
 import { type CameraDetail, type Photo } from '../data/types';
-import { blankCamera, uniqueSlug, cameraCount } from '../data/editor';
+import {
+  cameraName,
+  modelOf,
+  blankCamera,
+  uniqueSlug,
+  cameraCount,
+} from '../data/editor';
 import { preparePhoto, type Pair } from '../data/preparePhoto';
 import { Credit, ErrorState, Icon, Loading } from '../ui';
 import { useResource, useUnsavedGuard } from '../hooks';
@@ -320,7 +326,10 @@ function Editor({
   cancel: () => void;
   saved: (value: Entry) => void;
 }) {
-  const [item, setItem] = useState<CameraDetail>(initial);
+  const [item, setItem] = useState<CameraDetail>({
+    ...initial,
+    model: modelOf(initial),
+  });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [expired, setExpired] = useState(false);
@@ -329,6 +338,14 @@ function Editor({
   const files = useRef(new Map<string, Pair>());
   const urls = useRef(new Set<string>());
   const picker = useRef<HTMLInputElement>(null);
+  const model = item.model ?? '';
+  // Dawny wpis zachowuje swój tytuł, dopóki nie zmienisz marki lub modelu.
+  const untouched =
+    editing &&
+    !initial.model &&
+    item.brand === initial.brand &&
+    model === modelOf(initial);
+  const name = untouched ? initial.name : cameraName(item.brand, model);
   const cover = item.photos.find((p) => p.kind === 'camera');
   useUnsavedGuard(dirty);
   useEffect(() => {
@@ -357,7 +374,7 @@ function Editor({
     try {
       for (const [i, file] of list.entries()) {
         setBusy('Przygotowuję zdjęcie ' + (i + 1) + ' z ' + list.length + '…');
-        const { photo, pair } = await preparePhoto(file, item.id, item.name);
+        const { photo, pair } = await preparePhoto(file, item.id, name);
         files.current.set(photo.id, pair);
         urls.current.add(photo.thumb_url);
         next.push(photo);
@@ -379,10 +396,12 @@ function Editor({
         // Adres istniejącego wpisu jest stały, żeby wcześniejsze linki działały.
         {
           ...item,
-          slug: editing ? item.slug : uniqueSlug(item.name, taken),
-          // Opis nowych zdjęć dla czytników ekranu powstaje z tytułu wpisu.
+          name,
+          model: untouched ? undefined : model,
+          slug: editing ? item.slug : uniqueSlug(name, taken),
+          // Opis nowych zdjęć dla czytników ekranu powstaje z nazwy aparatu.
           photos: item.photos.map((p) =>
-            files.current.has(p.id) ? { ...p, alt: item.name } : p,
+            files.current.has(p.id) ? { ...p, alt: name } : p,
           ),
         },
         initial.revision,
@@ -424,16 +443,6 @@ function Editor({
             <h2>
               <span>01</span> Informacje o aparacie
             </h2>
-            <label>
-              Tytuł wpisu
-              <input
-                required
-                maxLength={120}
-                value={item.name}
-                placeholder="np. Olympus OM-1"
-                onChange={(e) => update({ name: e.target.value })}
-              />
-            </label>
             <div className="field-pair">
               <label>
                 Marka
@@ -454,9 +463,10 @@ function Editor({
               <label>
                 Model
                 <input
+                  required
                   maxLength={120}
-                  value={item.model ?? ''}
-                  placeholder="np. OM-1 (opcjonalnie)"
+                  value={model}
+                  placeholder="np. OM-1"
                   onChange={(e) => update({ model: e.target.value })}
                 />
               </label>
@@ -489,21 +499,10 @@ function Editor({
           </section>
           <section className="edit-group">
             <h2>
-              <span>02</span> Treść wpisu
+              <span>02</span> Historia aparatu
             </h2>
             <label>
-              Krótki opis
-              <textarea
-                required
-                maxLength={550}
-                rows={3}
-                value={item.summary}
-                placeholder="Wprowadzenie widoczne w kolekcji"
-                onChange={(e) => update({ summary: e.target.value })}
-              />
-            </label>
-            <label>
-              Historia aparatu
+              <span className="sr-only">Historia aparatu</span>
               <textarea
                 required
                 maxLength={40000}
@@ -616,11 +615,9 @@ function Editor({
               />
             )}
             <div className="live-copy">
-              <p className="eyebrow">{item.brand || 'Marka'}</p>
-              <h2>{item.name || 'Tytuł wpisu'}</h2>
-              <p>{item.summary || 'Tutaj pojawi się krótki opis aparatu.'}</p>
+              <h2>{name || 'Marka i model'}</h2>
               <div className="card-bottom">
-                <span>{item.country || 'Kraj'}</span>
+                <span>{item.country || 'Kraj produkcji'}</span>
               </div>
             </div>
           </div>

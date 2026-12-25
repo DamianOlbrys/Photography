@@ -51,12 +51,11 @@ export function Home() {
             <div>
               <span className="daily-year">{camera.year_introduced}</span>
               <h2>{camera.name}</h2>
-              <p>{camera.summary}</p>
+              <p className="daily-excerpt">
+                {camera.description_md.split(/\n\s*\n/)[0]}
+              </p>
             </div>
             <div>
-              <div className="daily-tags">
-                <span>{camera.brand}</span>
-              </div>
               <a className="button" href={`/aparaty/${camera.slug}`}>
                 Poznaj jego historię <Icon />
               </a>

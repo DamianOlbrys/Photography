@@ -20,7 +20,22 @@ export function toSlug(name: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
-/** Adres nowego wpisu: z tytułu, z numerem na końcu, gdy jest już zajęty. */
+/** Nazwa z marki i modelu, bez powtarzania marki, gdy model już się od niej zaczyna. */
+export function cameraName(brand: string, model: string) {
+  const b = brand.trim();
+  const m = model.trim();
+  const repeated = (m + ' ').toLowerCase().startsWith(b.toLowerCase() + ' ');
+  return (repeated ? m : b + ' ' + m).trim().slice(0, 120).trim();
+}
+/** Model do formularza. We wpisach bez modelu odczytuje go z dawnego tytułu. */
+export function modelOf({ name, brand, model }: CameraDetail) {
+  if (model) return model;
+  const prefix = brand.toLowerCase() + ' ';
+  return name.toLowerCase().startsWith(prefix)
+    ? name.slice(prefix.length).trim()
+    : name;
+}
+/** Adres nowego wpisu: z nazwy, z numerem na końcu, gdy jest już zajęty. */
 export function uniqueSlug(name: string, taken: string[]) {
   const base = toSlug(name).slice(0, 130).replace(/-$/, '') || 'aparat';
   let slug = base;

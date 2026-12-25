@@ -35,12 +35,11 @@ export function Timeline() {
               <div className="timeline-text">
                 <p className="eyebrow">
                   {String(index + 1).padStart(2, '0')} /{' '}
-                  {camera.brand.toLocaleUpperCase('pl')}
+                  {camera.country.toLocaleUpperCase('pl')}
                 </p>
                 <h2>
                   <a href={`/aparaty/${camera.slug}`}>{camera.name}</a>
                 </h2>
-                <p>{camera.summary}</p>
                 <a className="text-link" href={`/aparaty/${camera.slug}`}>
                   Zobacz aparat <Icon />
                 </a>

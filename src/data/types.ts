@@ -13,6 +13,7 @@ export type PhotoKind = 'camera' | 'sample';
 export interface Camera {
   id: string;
   slug: string;
+  /** Nazwa na stronie: marka i model. */
   name: string;
   brand: string;
   /** Wpisy sprzed dodania pola nie mają modelu. */
@@ -22,6 +23,7 @@ export interface Camera {
   year_discontinued: number | null;
   camera_type: CameraType;
   film_format: FilmFormat;
+  /** Dawny krótki opis. Strona i panel już go nie używają. */
   summary: string;
   description_md: string;
   predecessor_id: string | null;

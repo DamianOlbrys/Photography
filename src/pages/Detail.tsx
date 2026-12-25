@@ -142,15 +142,11 @@ export function Detail({ slug }: { slug: string }) {
         <div>
           <p className="eyebrow">
             <span className="small-square" />{' '}
+            {camera.brand.toLocaleUpperCase('pl')} /{' '}
             {camera.country.toLocaleUpperCase('pl')} /{' '}
             {camera.year_introduced ?? 'ROK NIEZNANY'}
           </p>
           <h1>{camera.name}</h1>
-          <p>{camera.summary}</p>
-          <div className="detail-chips">
-            <span>{camera.brand}</span>
-            {camera.model && <span>{camera.model}</span>}
-          </div>
         </div>
         <div className="detail-index">
           {context && (

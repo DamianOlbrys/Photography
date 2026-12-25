@@ -7,8 +7,8 @@
 W prawym górnym rogu wybierz **Admin** (na małym ekranie ikona kłódki). Wklej prywatny klucz dostępu. Sesja trwa do 12 godzin. Po zakończeniu pracy na wspólnym komputerze wybierz **Wyloguj się**.
 
 1. Kliknij **Dodaj aparat** lub ołówek obok istniejącego modelu.
-2. Uzupełnij tytuł, markę, model (opcjonalnie), kraj, krótki opis i historię. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste.
-3. Adres powstaje automatycznie z tytułu przy publikacji. Przy edycji pozostaje stały, żeby wcześniejsze linki działały.
+2. Uzupełnij markę, model, kraj i historię. Nazwa aparatu na stronie powstaje z marki i modelu. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste.
+3. Adres powstaje automatycznie z marki i modelu przy publikacji. Przy edycji pozostaje stały, żeby wcześniejsze linki działały.
 4. Wybierz do sześciu zdjęć. Pierwsze zdjęcie aparatu jest okładką. Możesz wybrać inne. Usunięcie zdjęcia zaczyna obowiązywać dopiero po zapisaniu całego wpisu.
 5. Sprawdź podgląd i kliknij **Opublikuj aparat** lub **Zapisz zmiany**. Zapis od razu trafia do publicznego katalogu. Po zapisaniu kliknij **Zobacz wpis**. Formularz nie zapisuje automatycznie wersji roboczych.
 6. Aby usunąć aparat, kliknij **Usuń** obok niego na liście i potwierdź. Wpis i zdjęcia dodane w panelu znikają od razu. Panel nie ma kosza.
@@ -44,7 +44,7 @@ Po zmianach we froncie ponów `npm run build`. Do testu przepływu użyj `node s
 
 Worker obsługuje statyczny frontend Vite + React, ścieżki /api/* oraz /media/* przez Hono. Dane przechodzą przez `src/data/repository.ts`. Kolekcję inicjalizują migracje 0001 i 0002, 0003 dodaje tabelę ustawień strony, a 0004 tabelę opisów marek. Migawka w 0002 powstała ze źródeł TypeScript za pomocą scripts/seed.mjs. Po imporcie źródłem danych jest baza. Zmiany w plikach początkowej kolekcji nie aktualizują opublikowanych wpisów.
 
-W D1 tabela cameras przechowuje identyfikator, adres, wersję i dane CameraDetail w JSON. Typ aparatu, format filmu, parametry techniczne (specs), źródła historyczne i powiązania modeli pozostają w danych, ale strona i panel ich nie pokazują. Zdjęcia początkowe są częścią zasobów statycznych. Nowe pary WebP trafiają do tabeli media w tej samej transakcji co wpis. Przed rozbudową biblioteki monitoruj wielkość bazy i rozważ przeniesienie multimediów do R2. [Limity D1](https://developers.cloudflare.com/d1/platform/limits/). Kopia kodu w Git nie zawiera zdjęć ani wpisów opublikowanych z panelu. Kopie bazy można odzyskać przez [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
+W D1 tabela cameras przechowuje identyfikator, adres, wersję i dane CameraDetail w JSON. Krótki opis, typ aparatu, format filmu, parametry techniczne (specs), źródła historyczne i powiązania modeli pozostają w danych, ale strona i panel ich nie pokazują. Zdjęcia początkowe są częścią zasobów statycznych. Nowe pary WebP trafiają do tabeli media w tej samej transakcji co wpis. Przed rozbudową biblioteki monitoruj wielkość bazy i rozważ przeniesienie multimediów do R2. [Limity D1](https://developers.cloudflare.com/d1/platform/limits/). Kopia kodu w Git nie zawiera zdjęć ani wpisów opublikowanych z panelu. Kopie bazy można odzyskać przez [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ```sh
 npx wrangler login

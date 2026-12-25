@@ -101,7 +101,7 @@ export function filterCameras(
     (camera) =>
       (!search ||
         normalize(
-          `${camera.name} ${camera.brand} ${camera.model ?? ''} ${camera.summary} ${camera.country}`,
+          `${camera.name} ${camera.brand} ${camera.model ?? ''} ${camera.description_md} ${camera.country}`,
         ).includes(search)) &&
       (!filters.brand || camera.brand === filters.brand) &&
       (!filters.country || camera.country === filters.country),
