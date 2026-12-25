@@ -4,20 +4,27 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run build && wrangler dev --ip 127.0.0.1",
+    "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "admin:key": "node scripts/admin-key.mjs",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1",
+    "preview": "wrangler dev --ip 127.0.0.1",
     "deploy": "npm run typecheck && npm run build && wrangler deploy"
   },
   "dependencies": {
+    "hono": "^4.13.28",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "lighthouse": "^13.5.0",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.4",
     "typescript": "^7.0.2",
     "vite": "^8.3.1",

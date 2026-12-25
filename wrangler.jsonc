@@ -1,9 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "atlas-aparatow",
+  "main": "worker/index.ts",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "atlas-aparatow-db", "database_id": "7fcb78da-adb8-4e1a-972c-44a0d4145458" }
+  ],
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "27410", "simple": { "limit": 8, "period": 60 } }
+  ],
   "compatibility_date": "2026-09-27",
   "assets": {
     "directory": "./dist",
+    "run_worker_first": ["/api/*", "/media/*"],
     "not_found_handling": "single-page-application"
   }
 }

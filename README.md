@@ -1,55 +1,49 @@
 # Atlas aparatów
 
-Projekt publicznego katalogu sześciu historycznych aparatów. React + TypeScript + Vite; wdrożony jako Cloudflare Worker obsługujący wyłącznie zasoby statyczne, z fallbackiem SPA.
+[Strona publiczna](https://atlas-aparatow.damianolbrys5.workers.dev) · [Panel administratora](https://atlas-aparatow.damianolbrys5.workers.dev/admin)
 
-Strona: [Atlas aparatów](https://atlas-aparatow.damianolbrys5.workers.dev).
+## Publikacja i edycja
 
-Publiczny frontend korzysta ze statycznej kolekcji i asynchronicznej warstwy repozytorium. Model danych został zaproponowany po zgodzie właściciela projektu. Nie jest jeszcze schematem D1; przy późniejszym imporcie należy zachować UUID, nazwy pól i enumy z `src/data/types.ts`.
+W prawym górnym rogu wybierz **Admin** (na małym ekranie ikona kłódki). Wklej prywatny klucz dostępu. Sesja trwa do 12 godzin. Po zakończeniu pracy na wspólnym komputerze wybierz **Wyloguj się**.
 
-## Praca lokalna i publikacja
+1. Kliknij **Dodaj aparat** lub ołówek obok istniejącego modelu.
+2. Uzupełnij tytuł, markę, kraj, krótki opis i historię. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste. Parametry techniczne są opcjonalne.
+3. Adres powstaje z tytułu. Przed publikacją można go zmienić. Przy edycji pozostaje stały, żeby wcześniejsze linki działały.
+4. Wybierz do sześciu zdjęć. Dla każdego podaj rodzaj, autora, licencję i opis. Pierwsze zdjęcie aparatu jest okładką. Możesz wybrać inne. Usunięcie zdjęcia zaczyna obowiązywać dopiero po zapisaniu całego wpisu.
+5. Sprawdź podgląd i kliknij **Opublikuj aparat** lub **Zapisz zmiany**. Zapis od razu trafia do publicznego katalogu. Po zapisaniu kliknij **Zobacz wpis**. Formularz nie zapisuje automatycznie wersji roboczych.
 
-Wymagany Node.js 22.12+ lub 24 LTS.
+## Zdjęcia i licencje
+
+Dodawaj własne zdjęcia udostępniane na wolnej licencji albo pliki z Wikimedia Commons. Przy zdjęciach z Commons zachowaj dokładną wersję licencji, autora i link do strony pliku. Wybieraj domenę publiczną, CC0, CC BY lub CC BY-SA. Jeśli licencji brakuje na liście, najpierw uzupełnij słownik w `src/data/editor.ts`. Pomiń NC, ND i zdjęcia prasowe lub produktowe producentów. W sekcji zdjęć wykonanych aparatem publikuj tylko ujęcia wykonane tym modelem. Przy źródłach z Commons potwierdź to w opisie pliku.
+
+Przeglądarka przetwarza JPG, PNG i WebP do 25 MB na plik. Tworzy wersje WebP o szerokości 2400 i 600 px i usuwa metadane. Zachowaj oryginał u siebie. Przy edycji CC BY-SA pozostaw obowiązującą licencję zdjęcia. Uwagi do początkowej kolekcji są w [CONTENT_NOTES.md](CONTENT_NOTES.md).
+
+## Uruchomienie lokalne
+
+Wymagany Node.js 24 LTS. Poniższe polecenia uruchom w katalogu projektu. Wybierz nową nazwę pliku z kluczem poza repozytorium.
 
 ```sh
 npm ci
+npm run db:local
+npm run admin:key -- --local ../atlas-local.key
 npm run dev
-npm run typecheck
-npm run build
-npm run preview
 ```
 
-Po zalogowaniu na właściwe konto Cloudflare:
+Po zmianach we froncie ponów `npm run build`. Do testu przepływu użyj `node scripts/check-local.mjs ../atlas-local.key` przy lokalnym serwerze na porcie 8787. Test dodaje rekord do lokalnej bazy i sprawdza uwierzytelnienie, konflikty zmian, edycję i zapis zdjęć. Nie korzysta z produkcji.
+
+## Cloudflare
+
+Worker obsługuje statyczny frontend Vite + React, ścieżki /api/* oraz /media/* przez Hono. Dane przechodzą przez `src/data/repository.ts`. Kolekcję inicjalizują dwie migracje. Migawka w 0002 powstała ze źródeł TypeScript za pomocą scripts/seed.mjs. Po imporcie źródłem danych jest baza. Zmiany w plikach początkowej kolekcji nie aktualizują opublikowanych wpisów.
+
+W D1 tabela cameras przechowuje identyfikator, adres, wersję i dane CameraDetail w JSON. Zdjęcia początkowe są częścią zasobów statycznych. Nowe pary WebP trafiają do tabeli media w tej samej transakcji co wpis. Przed rozbudową biblioteki monitoruj wielkość bazy i rozważ przeniesienie multimediów do R2. [Limity D1](https://developers.cloudflare.com/d1/platform/limits/). Kopia kodu w Git nie zawiera zdjęć ani wpisów opublikowanych z panelu. Kopie bazy można odzyskać przez [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ```sh
 npx wrangler login
 npx wrangler whoami
+npm run typecheck
+npm run build
+npm run db:remote
 npm run deploy
 ```
 
-Konfiguracja `wrangler.jsonc` wskazuje `dist` i `single-page-application`. Nie ma skryptu Workera, powiązań D1/R2, migracji, Hono ani `/api/*`. Te elementy należą do późniejszego etapu.
-
-Jeżeli środowisko Windows korzysta z systemowego urzędu certyfikacji, można uruchomić Node.js z `NODE_OPTIONS=--use-system-ca`. Nie należy wyłączać weryfikacji TLS.
-
-## Dodawanie i edycja aparatów
-
-Rekordy edytuje się w `src/data/cameras.ts`: osobno w tablicach `cameras`, `specifications` i `sources`. Dla nowego aparatu utwórz stały UUID oraz unikatowy slug; `camera_id` specyfikacji i źródeł musi wskazywać `camera.id`. Nazwy pól i enumy są zadeklarowane w `src/data/types.ts`. Nieznane parametry wpisuj jako `null` i opisz w `CONTENT_NOTES.md`.
-
-Zdjęcia dodaj do `public/images/cameras/{slug}/` lokalnym skryptem poniżej. Następnie uzupełnij `research/media-manifest.json` o wymiary, kolor, autora, licencję i URL strony Commons. Uruchom `node scripts/sync-media.mjs`, aby odtworzyć typowany `src/data/photos.ts`. Każde zdjęcie ma stabilny identyfikator wyliczony z pozycji; nie zmieniaj pozycji opublikowanego zdjęcia bez planu migracji. Wpisy `kind: sample` dodawaj tylko po potwierdzeniu modelu w źródle. Komponenty powinny korzystać wyłącznie z `src/data/repository.ts`.
-
-## Zdjęcia i licencje
-
-- Wyłącznie zdjęcia z Wikimedia Commons: domena publiczna, CC0, CC BY albo CC BY-SA. Niedozwolone NC/ND, zdjęcia prasowe i materiały produktowe producentów.
-- Dla każdego zdjęcia należy zachować autora, dokładną wersję licencji, link do strony pliku Commons i informację o modyfikacji. Podpis musi być widoczny przy zdjęciu i w lightboksie; dotyczy to także miniaturek w katalogu i osi czasu.
-- CC BY-SA wymaga zachowania odpowiedniej licencji dla przetworzonego zdjęcia. Licencja zdjęcia nie stanowi licencji kodu całej aplikacji.
-- Zdjęcie musi przedstawiać właściwy model, nie tylko podobny aparat. Zdjęcie `sample` można dodać tylko przy jednoznacznym potwierdzeniu dokładnego modelu na stronie Commons.
-- Oryginały do przetwarzania należy trzymać poza `public`. Wyniki: `public/images/cameras/{slug}/`.
-
-```sh
-node scripts/process-photo.mjs /sciezka/do/zdjecia.jpg nikon-f widok-przod
-```
-
-Narzędzie zapisuje WebP o szerokościach 2400 i 600 px, usuwa metadane EXIF oraz wypisuje rzeczywiste wymiary i kolor dominujący. Słabsze źródła są powiększane do wskazanej szerokości; należy opisać takie przypadki w notatkach, ponieważ nie zwiększa to szczegółowości zdjęcia. Jest to lokalne narzędzie, nie pipeline uploadu przyszłego panelu administracyjnego.
-
-## Weryfikacja przed odbiorem
-
-Po każdym z trzech etapów uruchom `npm run typecheck` i `npm run build`. Przed publikacją sprawdź sześć modeli w katalogu, osi czasu i szczegółach, oba motywy na telefonie i komputerze oraz Lighthouse mobile na stronie szczegółowej (performance ≥90, accessibility ≥95). Worker publikuje wyłącznie zasoby statyczne z fallbackiem SPA.
+Wdrożenie dotyczy konta i bazy wskazanej w wrangler.jsonc. Przed pierwszym wdrożeniem na inne konto utwórz oddzielną bazę D1 i podmień jej identyfikator. Przy pierwszej konfiguracji lub celowej wymianie klucza po migracji wykonaj `npm run admin:key -- --remote ../nowy-klucz.txt`. Spowoduje to wylogowanie wszystkich sesji. Przechowuj klucz prywatnie, np. w menedżerze haseł. Serwer przechowuje wyłącznie skróty losowego klucza i identyfikatorów sesji. Logowanie ma limit 8 prób na minutę na adres IP w lokalizacji Cloudflare. Panel nie wymaga subskrypcji Cloudflare Access ani R2.
