@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CameraDetail, Photo } from './data/types';
-import { cameraTypeLabels, filmFormatLabels } from './data/types';
+import { cameraTypeLabels } from './data/types';
+import { getSettings } from './data/repository';
 export function Icon({
   name = 'arrow',
   size = 20,
@@ -57,6 +58,21 @@ export function Header({ pathname }: { pathname: string }) {
   const [theme, setTheme] = useState(
     document.documentElement.dataset.theme ?? 'light',
   );
+  const [facebook, setFacebook] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    // Bez ustawień strona działa normalnie, tylko bez linku.
+    const load = () =>
+      getSettings()
+        .then((s) => active && setFacebook(s.facebook_url))
+        .catch(() => {});
+    void load();
+    window.addEventListener('atlas-settings', load);
+    return () => {
+      active = false;
+      window.removeEventListener('atlas-settings', load);
+    };
+  }, []);
   const toggle = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
@@ -88,6 +104,11 @@ export function Header({ pathname }: { pathname: string }) {
         >
           Oś czasu
         </a>
+        {facebook && (
+          <a href={facebook} target="_blank" rel="noreferrer">
+            Facebook
+          </a>
+        )}
       </nav>
       <div className="header-actions">
         <a className="random-nav" href="/losowy" aria-label="Losowy aparat">
@@ -229,7 +250,7 @@ export function Card({
       </h3>
       <p>{camera.summary}</p>
       <div className="card-bottom">
-        <span>{filmFormatLabels[camera.film_format]}</span>
+        <span>{camera.brand}</span>
         <span>{camera.country}</span>
       </div>
     </article>

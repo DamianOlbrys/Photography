@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cameraCount } from '../data/editor';
 import { getFilterOptions, listCameras } from '../data/repository';
-import { cameraTypeLabels, type CameraType } from '../data/types';
 import { useResource } from '../hooks';
 import { Card, ErrorState, Icon, Loading } from '../ui';
 function setParam(key: string, value: string) {
@@ -15,8 +14,7 @@ export function Catalog({ query }: { query: string }) {
   const params = new URLSearchParams(query);
   const search = params.get('q') ?? '';
   const brand = params.get('brand') ?? '';
-  const camera_type = params.get('type') ?? '';
-  const decade = params.get('decade') ?? '';
+  const country = params.get('country') ?? '';
   const sort = params.get('sort') ?? 'oldest';
   const [draft, setDraft] = useState(search);
   useEffect(() => {
@@ -36,8 +34,7 @@ export function Catalog({ query }: { query: string }) {
       listCameras({
         search,
         brand,
-        camera_type: camera_type as CameraType,
-        decade,
+        country,
         sort: sort as 'oldest' | 'newest' | 'name',
       }),
     query,
@@ -77,30 +74,14 @@ export function Catalog({ query }: { query: string }) {
           </select>
         </label>
         <label>
-          <span className="sr-only">Typ aparatu</span>
+          <span className="sr-only">Kraj produkcji</span>
           <select
-            value={camera_type}
-            onChange={(event) => setParam('type', event.target.value)}
+            value={country}
+            onChange={(event) => setParam('country', event.target.value)}
           >
-            <option value="">Wszystkie typy</option>
-            {Object.entries(cameraTypeLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Dekada</span>
-          <select
-            value={decade}
-            onChange={(event) => setParam('decade', event.target.value)}
-          >
-            <option value="">Wszystkie dekady</option>
-            {options?.decades.map((item) => (
-              <option key={item} value={item}>
-                {item}–{item + 9}
-              </option>
+            <option value="">Wszystkie kraje</option>
+            {options?.countries.map((item) => (
+              <option key={item}>{item}</option>
             ))}
           </select>
         </label>

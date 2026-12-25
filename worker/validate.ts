@@ -83,6 +83,27 @@ export const model = z
       [...c.photos, ...c.sources].every((x) => x.camera_id === c.id),
   );
 
+/** Zwraca pełny adres https, null dla pustego pola albo undefined, gdy to nie Facebook. */
+export function facebookUrl(value: unknown): string | null | undefined {
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > 500) return undefined;
+  const text = value.trim();
+  try {
+    const link = new URL(/^https?:\/\//i.test(text) ? text : 'https://' + text);
+    link.protocol = 'https:';
+    if (
+      link.username ||
+      link.password ||
+      link.port ||
+      !/^([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.me)$/.test(link.hostname)
+    )
+      return undefined;
+    return link.href;
+  } catch {
+    return undefined;
+  }
+}
+
 // Obrazy wytwarza canvas. Sprawdzamy nagłówek WebP, rozmiar i wymiary obu wersji.
 export async function webp(
   file: File | string | null,

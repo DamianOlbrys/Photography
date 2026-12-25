@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCameraBySlug, getCameraContext } from '../data/repository';
-import { cameraTypeLabels, filmFormatLabels, type Photo } from '../data/types';
+import { cameraTypeLabels, type Photo } from '../data/types';
 import { useResource } from '../hooks';
 import {
   CameraImage,
@@ -98,18 +98,6 @@ function Lightbox({
     </div>
   );
 }
-const labels: Record<string, string> = {
-  frame_size: 'Rozmiar kadru',
-  lens_mount: 'Mocowanie',
-  standard_lens: 'Obiektyw',
-  shutter_type: 'Migawka',
-  shutter_range: 'Zakres czasów',
-  metering: 'Pomiar światła',
-  exposure_modes: 'Tryby ekspozycji',
-  focus: 'Ustawianie ostrości',
-  weight_g: 'Masa korpusu',
-  dimensions_mm: 'Wymiary (mm)',
-};
 export function Detail({ slug }: { slug: string }) {
   const {
     data: camera,
@@ -153,7 +141,7 @@ export function Detail({ slug }: { slug: string }) {
           <p>{camera.summary}</p>
           <div className="detail-chips">
             <span>{cameraTypeLabels[camera.camera_type]}</span>
-            <span>{filmFormatLabels[camera.film_format]}</span>
+            <span>{camera.brand}</span>
           </div>
         </div>
         <div className="detail-index">
@@ -208,54 +196,23 @@ export function Detail({ slug }: { slug: string }) {
           ))}
         </div>
       </section>
-      <div className="detail-columns">
-        <article className="story">
+      <article className="story">
+        <div>
           <p className="eyebrow">01 / HISTORIA</p>
           <h2>
             Więcej niż
             <br />
             <em>aparat.</em>
           </h2>
+        </div>
+        <div className="story-text">
           {camera.description_md.split(/\n\s*\n/).map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
-        </article>
-        <aside className="specs">
-          <p className="eyebrow">02 / KARTA KATALOGOWA</p>
-          <h2>W szczegółach.</h2>
-          <dl>
-            <div>
-              <dt>Producent</dt>
-              <dd>{camera.brand}</dd>
-            </div>
-            <div>
-              <dt>Rok wprowadzenia</dt>
-              <dd>{camera.year_introduced ?? 'Nieustalony'}</dd>
-            </div>
-            <div>
-              <dt>Format filmu</dt>
-              <dd>{filmFormatLabels[camera.film_format]}</dd>
-            </div>
-            {Object.entries(labels).map(([key, label]) => {
-              const value = camera.specs[key as keyof typeof camera.specs];
-              return (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>
-                    {value === null
-                      ? 'Nieustalone'
-                      : key === 'weight_g'
-                        ? `${value} g`
-                        : value}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </aside>
-      </div>
+        </div>
+      </article>
       <section className="sample-section">
-        <p className="eyebrow">03 / ZDJĘCIA ZROBIONE TYM APARATEM</p>
+        <p className="eyebrow">02 / ZDJĘCIA ZROBIONE TYM APARATEM</p>
         <h2>Przez jego obiektyw.</h2>
         {samples.length ? (
           <div className="sample-grid">
@@ -276,7 +233,7 @@ export function Detail({ slug }: { slug: string }) {
         )}
       </section>
       <section className="lineage">
-        <p className="eyebrow">04 / RODOWÓD</p>
+        <p className="eyebrow">03 / RODOWÓD</p>
         <h2>Miejsce w historii.</h2>
         {context?.predecessor || context?.successor ? (
           <div className="lineage-links">

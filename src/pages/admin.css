@@ -191,9 +191,24 @@
   color: var(--muted);
   margin-left: auto;
 }
-.edit-group summary {
-  cursor: pointer;
-  font-weight: 550;
+.site-settings {
+  margin-bottom: 30px;
+}
+.edit-group.site-settings label {
+  margin-top: 0;
+}
+.settings-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-block: 6px 8px;
+}
+.admin .settings-row input:not([hidden]) {
+  margin: 0;
+  flex: 1;
+}
+.settings-row .button {
+  flex-shrink: 0;
 }
 .field-pair {
   display: grid;
@@ -209,8 +224,7 @@
 .edit-group label {
   margin-top: 16px;
 }
-.admin :is(input:not([hidden]), select, textarea),
-.slug {
+.admin :is(input:not([hidden]), select, textarea) {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -227,23 +241,9 @@
   color: var(--muted);
   opacity: 0.83;
 }
-.admin :is(input, textarea, select):focus-visible,
-.slug:focus-within {
+.admin :is(input, textarea, select):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-.admin .slug {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  color: var(--muted);
-}
-.admin .slug input:not([hidden]) {
-  margin: 0;
-  padding: 8px 0;
-  outline: 0;
-  border: 0;
-  border-radius: 0;
 }
 .edit-side {
   position: sticky;
@@ -364,6 +364,9 @@
   }
 }
 @media (max-width: 530px) {
+  .settings-row {
+    flex-direction: column;
+  }
   .field-pair {
     grid-template-columns: 1fr;
   }

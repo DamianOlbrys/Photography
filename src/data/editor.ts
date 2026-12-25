@@ -1,4 +1,4 @@
-import type { CameraDetail, CameraSpecs } from './types';
+import type { CameraDetail } from './types';
 
 export const licenses = {
   'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
@@ -10,21 +10,6 @@ export const licenses = {
   'Public domain (author release)':
     'https://creativecommons.org/publicdomain/mark/1.0/',
 };
-export const specLabels: Record<
-  Exclude<keyof CameraSpecs, 'camera_id'>,
-  string
-> = {
-  frame_size: 'Rozmiar kadru',
-  lens_mount: 'Mocowanie',
-  standard_lens: 'Obiektyw',
-  shutter_type: 'Migawka',
-  shutter_range: 'Zakres czasów',
-  metering: 'Pomiar światła',
-  exposure_modes: 'Tryby ekspozycji',
-  focus: 'Ustawianie ostrości',
-  weight_g: 'Masa korpusu (g)',
-  dimensions_mm: 'Wymiary (mm)',
-};
 export function toSlug(name: string) {
   return name
     .trim()
@@ -34,6 +19,13 @@ export function toSlug(name: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
+}
+/** Adres nowego wpisu: z tytułu, z numerem na końcu, gdy jest już zajęty. */
+export function uniqueSlug(name: string, taken: string[]) {
+  const base = toSlug(name).slice(0, 130).replace(/-$/, '') || 'aparat';
+  let slug = base;
+  for (let n = 2; taken.includes(slug); n++) slug = base + '-' + n;
+  return slug;
 }
 export function blankCamera(): CameraDetail {
   const id = crypto.randomUUID();

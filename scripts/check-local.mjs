@@ -82,8 +82,28 @@ assert.equal(
 );
 assert.equal((await save({ ...(await edit.json()), photos: [] })).status, 200);
 assert.equal((await fetch(base + row.photos[0].url)).status, 404);
+const settings = async () => await (await fetch(base + '/api/settings')).json();
+const link = (value, h = headers) =>
+  post('admin/settings', JSON.stringify({ facebook_url: value }), h);
+const before = (await settings()).facebook_url;
+assert.equal((await link('https://facebook.com/atlas', auth)).status, 401);
+for (const bad of [
+  'https://example.com/facebook.com',
+  'https://facebook.com.example.com/',
+  'https://notfacebook.com/',
+  'https://facebook.com@example.com/',
+  'javascript:alert(1)//facebook.com',
+  7,
+])
+  assert.equal((await link(bad)).status, 400, String(bad));
+assert.equal((await settings()).facebook_url, before);
+assert.equal((await link('facebook.com/atlas')).status, 200);
+assert.equal((await settings()).facebook_url, 'https://facebook.com/atlas');
+assert.equal((await link('')).status, 200);
+assert.equal((await settings()).facebook_url, null);
+if (before) assert.equal((await link(before)).status, 200);
 assert.equal((await post('admin/logout', '', headers)).status, 200);
 assert.equal((await save(row)).status, 401);
 console.log(
-  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, wylogowanie',
+  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, link do Facebooka, wylogowanie',
 );

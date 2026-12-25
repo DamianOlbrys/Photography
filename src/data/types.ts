@@ -70,9 +70,11 @@ export interface CameraDetail extends Camera {
 export interface CameraFilters {
   search?: string;
   brand?: string;
-  camera_type?: CameraType | '';
-  decade?: string;
+  country?: string;
   sort?: 'oldest' | 'newest' | 'name';
+}
+export interface SiteSettings {
+  facebook_url: string | null;
 }
 export const cameraTypeLabels: Record<CameraType, string> = {
   viewfinder: 'Wizjerowy',

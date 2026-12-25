@@ -2,23 +2,19 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   adminSession,
   getAdminCatalog,
+  getSettings,
   login,
   logout,
   publish,
+  saveSettings,
 } from '../data/repository';
 import {
   cameraTypeLabels,
-  filmFormatLabels,
   type CameraDetail,
+  type CameraType,
   type Photo,
 } from '../data/types';
-import {
-  blankCamera,
-  licenses,
-  specLabels,
-  toSlug,
-  cameraCount,
-} from '../data/editor';
+import { blankCamera, licenses, uniqueSlug, cameraCount } from '../data/editor';
 import { preparePhoto, type Pair } from '../data/preparePhoto';
 import { Credit, ErrorState, Icon, Loading } from '../ui';
 import { useResource } from '../hooks';
@@ -98,6 +94,64 @@ export default function Admin() {
     </div>
   );
 }
+function Settings() {
+  const { data, error } = useResource(getSettings, 'settings', false);
+  const [link, setLink] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [done, setDone] = useState('');
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setProblem('');
+    setDone('');
+    try {
+      const { facebook_url } = await saveSettings({
+        facebook_url: (link ?? data?.facebook_url ?? '').trim() || null,
+      });
+      setLink(facebook_url ?? '');
+      setDone(
+        facebook_url
+          ? 'Zapisano. Link jest już w górnym menu.'
+          : 'Zapisano. Link nie jest pokazywany w menu.',
+      );
+      window.dispatchEvent(new Event('atlas-settings'));
+    } catch (e) {
+      setProblem(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="edit-group site-settings" onSubmit={submit}>
+      <label>
+        Link do Facebooka w górnym menu
+        <div className="settings-row">
+          <input
+            value={link ?? data?.facebook_url ?? ''}
+            maxLength={500}
+            inputMode="url"
+            placeholder="https://www.facebook.com/twoja-strona"
+            disabled={!data}
+            onChange={(e) => {
+              setLink(e.target.value);
+              setDone('');
+            }}
+          />
+          <button className="button" disabled={busy || !data}>
+            {busy ? 'Zapisuję…' : 'Zapisz link'}
+          </button>
+        </div>
+      </label>
+      {(problem || error) && (
+        <p role="alert">{problem || 'Nie udało się wczytać ustawień.'}</p>
+      )}
+      <p className="admin-note" role="status">
+        {done || 'Zostaw puste, aby ukryć link.'}
+      </p>
+    </form>
+  );
+}
 function Dashboard({ signedOut }: { signedOut: () => void }) {
   const [version, setVersion] = useState(0);
   const [current, setCurrent] = useState<Entry | null>(null);
@@ -117,6 +171,7 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
     return (
       <Editor
         initial={current}
+        taken={items.map((c) => c.slug)}
         cancel={() => choose(null)}
         saved={(item) => {
           choose(null);
@@ -164,6 +219,7 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
           <a href={'/aparaty/' + saved.slug}>Zobacz wpis ↗</a>
         </p>
       )}
+      <Settings />
       <div className="admin-tools">
         <span>{cameraCount(items.length)}</span>
         <input
@@ -214,18 +270,20 @@ function Dashboard({ signedOut }: { signedOut: () => void }) {
 
 function Editor({
   initial,
+  taken,
   cancel,
   saved,
 }: {
   initial: Entry;
+  taken: string[];
   cancel: () => void;
   saved: (value: Entry) => void;
 }) {
   const [item, setItem] = useState<CameraDetail>(initial);
-  const [manual, setManual] = useState(!!initial.revision);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [expired, setExpired] = useState(false);
+  const editing = initial.revision > 0;
   const dirty = useRef(false);
   const files = useRef(new Map<string, Pair>());
   const urls = useRef(new Set<string>());
@@ -304,7 +362,12 @@ function Editor({
     setBusy('Zapisuję wpis…');
     setError('');
     try {
-      const result = await publish(item, initial.revision, files.current);
+      const result = await publish(
+        // Adres istniejącego wpisu jest stały, żeby wcześniejsze linki działały.
+        editing ? item : { ...item, slug: uniqueSlug(item.name, taken) },
+        initial.revision,
+        files.current,
+      );
       dirty.current = false;
       saved(result);
     } catch (e) {
@@ -314,30 +377,10 @@ function Editor({
       setBusy('');
     }
   }
-  const select = (
-    title: string,
-    key: 'camera_type' | 'film_format',
-    labels: Record<string, string>,
-  ) => (
-    <label>
-      {title}
-      <select
-        value={item[key]}
-        onChange={(e) => update({ [key]: e.target.value })}
-      >
-        {Object.entries(labels).map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
   const back = () => {
     if (!dirty.current || window.confirm('Odrzucić niezapisane zmiany?'))
       cancel();
   };
-  const editing = initial.revision > 0;
   return (
     <>
       <div className="admin-top">
@@ -368,12 +411,7 @@ function Editor({
                 maxLength={120}
                 value={item.name}
                 placeholder="np. Olympus OM-1"
-                onChange={(e) =>
-                  update({
-                    name: e.target.value,
-                    ...(!manual ? { slug: toSlug(e.target.value) } : {}),
-                  })
-                }
+                onChange={(e) => update({ name: e.target.value })}
               />
             </label>
             <div className="field-pair">
@@ -412,27 +450,22 @@ function Editor({
                   }
                 />
               </label>
-              {select('Typ aparatu', 'camera_type', cameraTypeLabels)}
+              <label>
+                Typ aparatu
+                <select
+                  value={item.camera_type}
+                  onChange={(e) =>
+                    update({ camera_type: e.target.value as CameraType })
+                  }
+                >
+                  {Object.entries(cameraTypeLabels).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-            {select('Format', 'film_format', filmFormatLabels)}
-            <label>
-              Adres wpisu
-              <div className="slug">
-                <span>/aparaty/</span>
-                <input
-                  value={item.slug}
-                  required
-                  readOnly={editing}
-                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                  maxLength={140}
-                  title="Małe litery bez polskich znaków, cyfry i łączniki"
-                  onChange={(e) => {
-                    setManual(!!e.target.value);
-                    update({ slug: e.target.value });
-                  }}
-                />
-              </div>
-            </label>
           </section>
           <section className="edit-group">
             <h2>
@@ -604,36 +637,6 @@ function Editor({
               </>
             )}
           </section>
-          <details className="edit-group">
-            <summary>Karta katalogowa · opcjonalnie</summary>
-            <div className="field-pair">
-              {(Object.keys(specLabels) as (keyof typeof specLabels)[]).map(
-                (k) => (
-                  <label key={k}>
-                    {specLabels[k]}
-                    <input
-                      type={k === 'weight_g' ? 'number' : 'text'}
-                      min={1}
-                      max={999999}
-                      maxLength={500}
-                      value={item.specs[k] ?? ''}
-                      onChange={(e) =>
-                        update({
-                          specs: {
-                            ...item.specs,
-                            [k]:
-                              k === 'weight_g'
-                                ? Number(e.target.value) || null
-                                : e.target.value || null,
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                ),
-              )}
-            </div>
-          </details>
         </fieldset>
         <aside className="edit-side">
           <p className="eyebrow">
@@ -668,7 +671,7 @@ function Editor({
               <h2>{item.name || 'Tytuł wpisu'}</h2>
               <p>{item.summary || 'Tutaj pojawi się krótki opis aparatu.'}</p>
               <div className="card-bottom">
-                <span>{filmFormatLabels[item.film_format]}</span>
+                <span>{item.brand || 'Marka'}</span>
                 <span>{item.country || 'Kraj'}</span>
               </div>
             </div>

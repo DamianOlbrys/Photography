@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { bodyLimit } from 'hono/body-limit';
 import { licenses } from '../src/data/editor';
 import type { CameraDetail } from '../src/data/types';
-import { model, webp } from './validate';
+import { facebookUrl, model, webp } from './validate';
 
 type Env = {
   Bindings: { DB: D1Database; LOGIN_LIMIT: RateLimit };
@@ -44,6 +44,12 @@ app.get('/api/cameras', async (c) => {
   return c.json(
     results.map(({ data, revision }) => ({ ...JSON.parse(data), revision })),
   );
+});
+app.get('/api/settings', async (c) => {
+  const facebook_url = await c.env.DB.prepare(
+    "SELECT value FROM settings WHERE key='facebook_url'",
+  ).first<string>('value');
+  return c.json({ facebook_url });
 });
 app.get('/media/:id/:file', async (c) => {
   const { id, file } = c.req.param();
@@ -125,6 +131,26 @@ app.post('/api/admin/logout', async (c) => {
     .run();
   deleteCookie(c, cookie, { secure: true, path: '/' });
   return c.json({ ok: true });
+});
+app.post('/api/admin/settings', bodyLimit({ maxSize: 3000 }), async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const facebook_url = facebookUrl(body?.facebook_url);
+  if (facebook_url === undefined)
+    return c.json(
+      { error: 'Podaj link do Facebooka, np. https://www.facebook.com/nazwa.' },
+      400,
+    );
+  const db = c.env.DB;
+  await (
+    facebook_url
+      ? db
+          .prepare(
+            "INSERT INTO settings VALUES ('facebook_url',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+          )
+          .bind(facebook_url)
+      : db.prepare("DELETE FROM settings WHERE key='facebook_url'")
+  ).run();
+  return c.json({ facebook_url });
 });
 app.post(
   '/api/admin/cameras',
@@ -236,7 +262,7 @@ app.post(
     } catch (e) {
       if (/UNIQUE constraint/.test(String(e)))
         return c.json(
-          { error: 'Taki adres już istnieje. Zmień tytuł lub adres wpisu.' },
+          { error: 'Taki adres już istnieje. Zmień tytuł wpisu.' },
           409,
         );
       if (/NOT NULL constraint/.test(String(e)))

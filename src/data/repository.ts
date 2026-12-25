@@ -1,4 +1,4 @@
-import type { CameraDetail, CameraFilters } from './types';
+import type { CameraDetail, CameraFilters, SiteSettings } from './types';
 import { cameraCount } from './editor';
 type RecordWithRevision = CameraDetail & { revision: number };
 let pending: Promise<RecordWithRevision[]> | null = null;
@@ -32,6 +32,9 @@ export async function adminSession() {
 export const login = (key: string) => request('/api/login', key);
 export const logout = () => request('/api/admin/logout', '');
 export const getAdminCatalog = fetchCatalog;
+export const getSettings = () => request<SiteSettings>('/api/settings');
+export const saveSettings = (settings: SiteSettings) =>
+  request<SiteSettings>('/api/admin/settings', JSON.stringify(settings));
 export function publish(
   camera: CameraDetail,
   revision: number,
@@ -64,11 +67,7 @@ export async function listCameras(
           `${camera.name} ${camera.brand} ${camera.summary} ${camera.country}`,
         ).includes(search)) &&
       (!filters.brand || camera.brand === filters.brand) &&
-      (!filters.camera_type || camera.camera_type === filters.camera_type) &&
-      (!filters.decade ||
-        (camera.year_introduced !== null &&
-          Math.floor(camera.year_introduced / 10) * 10 ===
-            Number(filters.decade))),
+      (!filters.country || camera.country === filters.country),
   );
   result.sort((a, b) =>
     filters.sort === 'name'
@@ -126,14 +125,8 @@ export async function getFilterOptions() {
   return {
     count: cameraCount(cameras.length),
     brands: [...new Set(cameras.map((item) => item.brand))].sort(),
-    decades: [
-      ...new Set(
-        cameras.flatMap((item) =>
-          item.year_introduced === null
-            ? []
-            : [Math.floor(item.year_introduced / 10) * 10],
-        ),
-      ),
-    ].sort(),
+    countries: [...new Set(cameras.map((item) => item.country))].sort((a, b) =>
+      a.localeCompare(b, 'pl'),
+    ),
   };
 }
