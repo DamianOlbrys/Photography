@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCameraBySlug, getCameraContext } from '../data/repository';
-import { cameraTypeLabels, type Photo } from '../data/types';
+import type { Photo } from '../data/types';
 import { useResource } from '../hooks';
 import {
   CameraImage,
@@ -140,7 +140,6 @@ export function Detail({ slug }: { slug: string }) {
           <h1>{camera.name}</h1>
           <p>{camera.summary}</p>
           <div className="detail-chips">
-            <span>{cameraTypeLabels[camera.camera_type]}</span>
             <span>{camera.brand}</span>
           </div>
         </div>
@@ -211,10 +210,10 @@ export function Detail({ slug }: { slug: string }) {
           ))}
         </div>
       </article>
-      <section className="sample-section">
-        <p className="eyebrow">02 / ZDJĘCIA ZROBIONE TYM APARATEM</p>
-        <h2>Przez jego obiektyw.</h2>
-        {samples.length ? (
+      {samples.length > 0 && (
+        <section className="sample-section">
+          <p className="eyebrow">02 / ZDJĘCIA ZROBIONE TYM APARATEM</p>
+          <h2>Przez jego obiektyw.</h2>
           <div className="sample-grid">
             {samples.map((photo) => (
               <figure key={photo.id}>
@@ -225,36 +224,8 @@ export function Detail({ slug }: { slug: string }) {
               </figure>
             ))}
           </div>
-        ) : (
-          <div className="empty-state">
-            <Icon name="camera" size={34} />
-            <p>Nie dodano jeszcze zdjęć wykonanych tym aparatem.</p>
-          </div>
-        )}
-      </section>
-      <section className="lineage">
-        <p className="eyebrow">03 / RODOWÓD</p>
-        <h2>Miejsce w historii.</h2>
-        {context?.predecessor || context?.successor ? (
-          <div className="lineage-links">
-            {context.predecessor && (
-              <a href={`/aparaty/${context.predecessor.slug}`}>
-                Poprzednik: {context.predecessor.name}
-              </a>
-            )}
-            {context.successor && (
-              <a href={`/aparaty/${context.successor.slug}`}>
-                Następca: {context.successor.name}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p>
-            W tej kolekcji nie ma udokumentowanego bezpośredniego poprzednika
-            ani następcy tego modelu.
-          </p>
-        )}
-      </section>
+        </section>
+      )}
       {camera.sources.length > 0 && (
         <section className="source-section">
           <p className="eyebrow">ŹRÓDŁA HISTORYCZNE</p>

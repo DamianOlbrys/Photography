@@ -9,7 +9,7 @@ W prawym górnym rogu wybierz **Admin** (na małym ekranie ikona kłódki). Wkle
 1. Kliknij **Dodaj aparat** lub ołówek obok istniejącego modelu.
 2. Uzupełnij tytuł, markę, kraj, krótki opis i historię. Akapity rozdziel pustą linią. Jeśli nie znasz roku, pozostaw pole puste.
 3. Adres powstaje automatycznie z tytułu przy publikacji. Przy edycji pozostaje stały, żeby wcześniejsze linki działały.
-4. Wybierz do sześciu zdjęć. Dla każdego podaj rodzaj, autora, licencję i opis. Pierwsze zdjęcie aparatu jest okładką. Możesz wybrać inne. Usunięcie zdjęcia zaczyna obowiązywać dopiero po zapisaniu całego wpisu.
+4. Wybierz do sześciu zdjęć. Pierwsze zdjęcie aparatu jest okładką. Możesz wybrać inne. Usunięcie zdjęcia zaczyna obowiązywać dopiero po zapisaniu całego wpisu.
 5. Sprawdź podgląd i kliknij **Opublikuj aparat** lub **Zapisz zmiany**. Zapis od razu trafia do publicznego katalogu. Po zapisaniu kliknij **Zobacz wpis**. Formularz nie zapisuje automatycznie wersji roboczych.
 
 ## Link do Facebooka
@@ -18,9 +18,9 @@ Na liście aparatów w panelu wpisz adres w polu **Link do Facebooka w górnym m
 
 ## Zdjęcia i licencje
 
-Dodawaj własne zdjęcia udostępniane na wolnej licencji albo pliki z Wikimedia Commons. Przy zdjęciach z Commons zachowaj dokładną wersję licencji, autora i link do strony pliku. Wybieraj domenę publiczną, CC0, CC BY lub CC BY-SA. Jeśli licencji brakuje na liście, najpierw uzupełnij słownik w `src/data/editor.ts`. Pomiń NC, ND i zdjęcia prasowe lub produktowe producentów. W sekcji zdjęć wykonanych aparatem publikuj tylko ujęcia wykonane tym modelem. Przy źródłach z Commons potwierdź to w opisie pliku.
+Dodawaj własne zdjęcia. Panel nie pyta o autora ani licencję, więc nowe zdjęcia są publikowane bez podpisu. Nie dodawaj w ten sposób cudzych zdjęć, które wymagają podania autora, np. CC BY lub CC BY-SA z Wikimedia Commons. Zdjęcia z początkowej kolekcji zachowują autora, licencję i link do źródła, także po edycji wpisu.
 
-Przeglądarka przetwarza JPG, PNG i WebP do 25 MB na plik. Tworzy wersje WebP o szerokości 2400 i 600 px i usuwa metadane. Zachowaj oryginał u siebie. Przy edycji CC BY-SA pozostaw obowiązującą licencję zdjęcia. Uwagi do początkowej kolekcji są w [CONTENT_NOTES.md](CONTENT_NOTES.md).
+Przeglądarka przetwarza JPG, PNG i WebP do 25 MB na plik. Tworzy wersje WebP o szerokości 2400 i 600 px i usuwa metadane. Zachowaj oryginał u siebie. Uwagi do początkowej kolekcji są w [CONTENT_NOTES.md](CONTENT_NOTES.md).
 
 ## Uruchomienie lokalne
 
@@ -39,7 +39,7 @@ Po zmianach we froncie ponów `npm run build`. Do testu przepływu użyj `node s
 
 Worker obsługuje statyczny frontend Vite + React, ścieżki /api/* oraz /media/* przez Hono. Dane przechodzą przez `src/data/repository.ts`. Kolekcję inicjalizują migracje 0001 i 0002, a 0003 dodaje tabelę ustawień strony. Migawka w 0002 powstała ze źródeł TypeScript za pomocą scripts/seed.mjs. Po imporcie źródłem danych jest baza. Zmiany w plikach początkowej kolekcji nie aktualizują opublikowanych wpisów.
 
-W D1 tabela cameras przechowuje identyfikator, adres, wersję i dane CameraDetail w JSON. Format filmu i parametry techniczne (specs) pozostają w danych, ale strona i panel ich nie pokazują. Zdjęcia początkowe są częścią zasobów statycznych. Nowe pary WebP trafiają do tabeli media w tej samej transakcji co wpis. Przed rozbudową biblioteki monitoruj wielkość bazy i rozważ przeniesienie multimediów do R2. [Limity D1](https://developers.cloudflare.com/d1/platform/limits/). Kopia kodu w Git nie zawiera zdjęć ani wpisów opublikowanych z panelu. Kopie bazy można odzyskać przez [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
+W D1 tabela cameras przechowuje identyfikator, adres, wersję i dane CameraDetail w JSON. Typ aparatu, format filmu, parametry techniczne (specs) i powiązania modeli pozostają w danych, ale strona i panel ich nie pokazują. Zdjęcia początkowe są częścią zasobów statycznych. Nowe pary WebP trafiają do tabeli media w tej samej transakcji co wpis. Przed rozbudową biblioteki monitoruj wielkość bazy i rozważ przeniesienie multimediów do R2. [Limity D1](https://developers.cloudflare.com/d1/platform/limits/). Kopia kodu w Git nie zawiera zdjęć ani wpisów opublikowanych z panelu. Kopie bazy można odzyskać przez [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ```sh
 npx wrangler login

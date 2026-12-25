@@ -82,6 +82,25 @@ assert.equal(
 );
 assert.equal((await save({ ...(await edit.json()), photos: [] })).status, 200);
 assert.equal((await fetch(base + row.photos[0].url)).status, 404);
+const own = structuredClone(camera);
+own.id = own.specs.camera_id = own.photos[0].camera_id = crypto.randomUUID();
+own.slug = 'test-' + own.id;
+Object.assign(own.photos[0], {
+  id: crypto.randomUUID(),
+  credit_author: '',
+  credit_license: '',
+  credit_url: null,
+  license_url: null,
+});
+const unsigned = await save(own, true);
+assert.equal(unsigned.status, 201);
+const [ownPhoto] = (await unsigned.json()).photos;
+assert.equal(ownPhoto.credit_author, '');
+assert.equal(ownPhoto.license_url, null);
+const nikon = catalog.find((c) => c.slug === 'nikon-f');
+const resaved = await save(nikon);
+assert.equal(resaved.status, 200);
+assert.deepEqual((await resaved.json()).photos, nikon.photos);
 const settings = async () => await (await fetch(base + '/api/settings')).json();
 const link = (value, h = headers) =>
   post('admin/settings', JSON.stringify({ facebook_url: value }), h);
@@ -105,5 +124,5 @@ if (before) assert.equal((await link(before)).status, 200);
 assert.equal((await post('admin/logout', '', headers)).status, 200);
 assert.equal((await save(row)).status, 401);
 console.log(
-  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, link do Facebooka, wylogowanie',
+  'OK: sesja, walidacja, publikacja zdjęcia, edycja, konflikt, usunięcie zdjęcia, zdjęcie bez podpisu, zachowanie podpisów, link do Facebooka, wylogowanie',
 );

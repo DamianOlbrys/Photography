@@ -9,6 +9,8 @@ type Env = {
   Bindings: { DB: D1Database; LOGIN_LIMIT: RateLimit };
   Variables: { session: string };
 };
+const licenseUrl = (name: keyof typeof licenses | '') =>
+  name ? licenses[name] : null;
 const app = new Hono<Env>();
 const lifetime = 12 * 60 * 60;
 const cookie = '__Host-atlas';
@@ -212,7 +214,7 @@ app.post(
         });
         if (existing.credit_license === p.credit_license)
           p.license_url = existing.license_url;
-        else p.license_url = licenses[p.credit_license];
+        else p.license_url = licenseUrl(p.credit_license);
         continue;
       }
       const full = await webp(form.get(p.id), 2400, p.height);
@@ -229,7 +231,7 @@ app.post(
       p.id = crypto.randomUUID();
       p.url = '/media/' + p.id + '/full.webp';
       p.thumb_url = '/media/' + p.id + '/thumb.webp';
-      p.license_url = licenses[p.credit_license];
+      p.license_url = licenseUrl(p.credit_license);
       p.modification_note =
         'Zmiana rozmiaru, konwersja do WebP i usunięcie metadanych.';
       writes.push(

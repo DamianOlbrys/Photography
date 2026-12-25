@@ -24,8 +24,12 @@ const photo = z.object({
   height: z.number().int().min(1).max(6000),
   dominant_color: z.string().regex(/^#[0-9a-f]{6}$/i),
   alt: z.string().trim().min(1).max(250),
-  credit_author: short,
-  credit_license: z.enum(Object.keys(licenses) as (keyof typeof licenses)[]),
+  // Własne zdjęcia nie mają podpisu; zdjęcia z Commons zachowują autora i licencję.
+  credit_author: z.string().trim().max(120),
+  credit_license: z.enum([
+    '',
+    ...(Object.keys(licenses) as (keyof typeof licenses)[]),
+  ]),
   credit_url: url.nullable(),
   license_url: url.nullable(),
   modification_note: z.string().max(500),

@@ -109,15 +109,11 @@ export async function getCameraOfDay(
 export async function getCameraContext(slug: string) {
   const all = await getTimeline();
   const index = all.findIndex((item) => item.slug === slug);
-  const current = all[index];
   return {
     index: index + 1,
     total: all.length,
     previous: index > 0 ? all[index - 1] : null,
     next: index >= 0 ? (all[index + 1] ?? null) : null,
-    predecessor:
-      all.find((item) => item.id === current?.predecessor_id) ?? null,
-    successor: all.find((item) => item.id === current?.successor_id) ?? null,
   };
 }
 export async function getFilterOptions() {

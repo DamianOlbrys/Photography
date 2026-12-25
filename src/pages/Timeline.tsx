@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { yearRange } from '../data/editor';
 import { getTimeline } from '../data/repository';
-import { cameraTypeLabels } from '../data/types';
 import { useResource } from '../hooks';
 import { CameraImage, Credit, ErrorState, Icon, Loading } from '../ui';
 export function Timeline() {
@@ -36,7 +35,7 @@ export function Timeline() {
               <div className="timeline-text">
                 <p className="eyebrow">
                   {String(index + 1).padStart(2, '0')} /{' '}
-                  {cameraTypeLabels[camera.camera_type].toLocaleUpperCase('pl')}
+                  {camera.brand.toLocaleUpperCase('pl')}
                 </p>
                 <h2>
                   <a href={`/aparaty/${camera.slug}`}>{camera.name}</a>

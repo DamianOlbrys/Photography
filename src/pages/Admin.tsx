@@ -8,13 +8,8 @@ import {
   publish,
   saveSettings,
 } from '../data/repository';
-import {
-  cameraTypeLabels,
-  type CameraDetail,
-  type CameraType,
-  type Photo,
-} from '../data/types';
-import { blankCamera, licenses, uniqueSlug, cameraCount } from '../data/editor';
+import { type CameraDetail, type Photo } from '../data/types';
+import { blankCamera, uniqueSlug, cameraCount } from '../data/editor';
 import { preparePhoto, type Pair } from '../data/preparePhoto';
 import { Credit, ErrorState, Icon, Loading } from '../ui';
 import { useResource } from '../hooks';
@@ -321,11 +316,6 @@ function Editor({
     dirty.current = true;
     setItem((c) => ({ ...c, ...patch }));
   }
-  function editPic(id: string, patch: Partial<Photo>) {
-    update({
-      photos: item.photos.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    });
-  }
   function removePic(p: Photo) {
     if (files.current.delete(p.id)) {
       URL.revokeObjectURL(p.thumb_url);
@@ -364,7 +354,14 @@ function Editor({
     try {
       const result = await publish(
         // Adres istniejącego wpisu jest stały, żeby wcześniejsze linki działały.
-        editing ? item : { ...item, slug: uniqueSlug(item.name, taken) },
+        {
+          ...item,
+          slug: editing ? item.slug : uniqueSlug(item.name, taken),
+          // Opis nowych zdjęć dla czytników ekranu powstaje z tytułu wpisu.
+          photos: item.photos.map((p) =>
+            files.current.has(p.id) ? { ...p, alt: item.name } : p,
+          ),
+        },
         initial.revision,
         files.current,
       );
@@ -436,36 +433,19 @@ function Editor({
                 />
               </label>
             </div>
-            <div className="field-pair">
-              <label>
-                Rok premiery
-                <input
-                  type="number"
-                  placeholder="Opcjonalnie"
-                  min={1800}
-                  max={new Date().getFullYear() + 1}
-                  value={item.year_introduced ?? ''}
-                  onChange={(e) =>
-                    update({ year_introduced: Number(e.target.value) || null })
-                  }
-                />
-              </label>
-              <label>
-                Typ aparatu
-                <select
-                  value={item.camera_type}
-                  onChange={(e) =>
-                    update({ camera_type: e.target.value as CameraType })
-                  }
-                >
-                  {Object.entries(cameraTypeLabels).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <label>
+              Rok premiery
+              <input
+                type="number"
+                placeholder="Opcjonalnie"
+                min={1800}
+                max={new Date().getFullYear() + 1}
+                value={item.year_introduced ?? ''}
+                onChange={(e) =>
+                  update({ year_introduced: Number(e.target.value) || null })
+                }
+              />
+            </label>
           </section>
           <section className="edit-group">
             <h2>
@@ -499,9 +479,7 @@ function Editor({
               <span>03</span> Zdjęcia <small>{item.photos.length}/6</small>
             </h2>
             <p className="admin-note">
-              Dodaj swoje zdjęcia lub materiały z Wikimedia Commons na wolnej
-              licencji. Podaj autora i wybierz licencję, na której udostępniasz
-              zdjęcie.
+              Dodaj własne zdjęcia aparatu. Pierwsze z nich jest okładką wpisu.
             </p>
             {item.photos.map((p, i) => (
               <div className="edit-photo" key={p.id}>
@@ -534,75 +512,6 @@ function Editor({
                     <Icon name="close" size={15} /> Usuń
                   </button>
                 </div>
-                <label>
-                  Rodzaj zdjęcia
-                  <select
-                    value={p.kind}
-                    onChange={(e) =>
-                      editPic(p.id, { kind: e.target.value as Photo['kind'] })
-                    }
-                  >
-                    <option value="camera">Zdjęcie aparatu</option>
-                    <option value="sample">Wykonane tym aparatem</option>
-                  </select>
-                </label>
-                <div className="field-pair">
-                  <label>
-                    Autor zdjęcia
-                    <input
-                      required
-                      maxLength={120}
-                      placeholder="Imię lub pseudonim"
-                      value={p.credit_author}
-                      onChange={(e) =>
-                        editPic(p.id, { credit_author: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Licencja
-                    <select
-                      required
-                      value={p.credit_license}
-                      onChange={(e) =>
-                        editPic(p.id, {
-                          credit_license: e.target.value,
-                          license_url:
-                            licenses[e.target.value as keyof typeof licenses] ??
-                            null,
-                        })
-                      }
-                    >
-                      <option value="">Wybierz licencję</option>
-                      {Object.keys(licenses).map((l) => (
-                        <option key={l}>{l}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <label>
-                  Opis zdjęcia
-                  <input
-                    required
-                    maxLength={250}
-                    value={p.alt}
-                    placeholder="Co widać na zdjęciu?"
-                    onChange={(e) => editPic(p.id, { alt: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Link do źródła
-                  <input
-                    type="url"
-                    pattern="https?://.+"
-                    maxLength={2048}
-                    placeholder="Przy własnym zdjęciu pozostaw puste"
-                    value={p.credit_url ?? ''}
-                    onChange={(e) =>
-                      editPic(p.id, { credit_url: e.target.value || null })
-                    }
-                  />
-                </label>
               </div>
             ))}
             {item.photos.length < 6 && (
@@ -667,11 +576,10 @@ function Editor({
               />
             )}
             <div className="live-copy">
-              <p className="eyebrow">{cameraTypeLabels[item.camera_type]}</p>
+              <p className="eyebrow">{item.brand || 'Marka'}</p>
               <h2>{item.name || 'Tytuł wpisu'}</h2>
               <p>{item.summary || 'Tutaj pojawi się krótki opis aparatu.'}</p>
               <div className="card-bottom">
-                <span>{item.brand || 'Marka'}</span>
                 <span>{item.country || 'Kraj'}</span>
               </div>
             </div>

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { CameraDetail, Photo } from './data/types';
-import { cameraTypeLabels } from './data/types';
 import { getSettings } from './data/repository';
 export function Icon({
   name = 'arrow',
@@ -159,6 +158,8 @@ export function Credit({
   photo: Photo;
   expanded?: boolean;
 }) {
+  // Własne zdjęcia dodane w panelu nie mają podpisu.
+  if (!photo.credit_author) return null;
   return (
     <div className={expanded ? 'credit expanded-credit' : 'credit'}>
       <span>Fot. {photo.credit_author}</span>
@@ -242,7 +243,7 @@ export function Card({
       </div>
       {photo && <Credit photo={photo} />}
       <div className="card-meta">
-        <span>{cameraTypeLabels[camera.camera_type]}</span>
+        <span>{camera.brand}</span>
         <span>{String(index + 1).padStart(2, '0')}</span>
       </div>
       <h3>
@@ -250,7 +251,6 @@ export function Card({
       </h3>
       <p>{camera.summary}</p>
       <div className="card-bottom">
-        <span>{camera.brand}</span>
         <span>{camera.country}</span>
       </div>
     </article>

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { yearRange } from '../data/editor';
 import { getCameraOfDay, listCameras } from '../data/repository';
-import { cameraTypeLabels } from '../data/types';
 import { useResource } from '../hooks';
 import { CameraImage, Card, Credit, ErrorState, Icon, Loading } from '../ui';
 export function Home() {
@@ -56,7 +55,7 @@ export function Home() {
             </div>
             <div>
               <div className="daily-tags">
-                <span>{cameraTypeLabels[camera.camera_type]}</span>
+                <span>{camera.brand}</span>
               </div>
               <a className="button" href={`/aparaty/${camera.slug}`}>
                 Poznaj jego historię <Icon />
