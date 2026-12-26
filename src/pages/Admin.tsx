@@ -508,7 +508,7 @@ function Editor({
                 maxLength={40000}
                 rows={10}
                 value={item.description_md}
-                placeholder="Napisz o konstrukcji, historii i tym, co wyróżnia ten aparat. Oddziel akapity pustą linią."
+                placeholder="Napisz o konstrukcji, historii i tym, co wyróżnia ten aparat. Każdy akapit zacznij od nowej linii."
                 onChange={(e) => update({ description_md: e.target.value })}
               />
             </label>

@@ -9,7 +9,7 @@ import {
   uniqueSorted,
 } from '../data/repository';
 import { useResource, useUnsavedGuard } from '../hooks';
-import { Card, ErrorState, Icon, Loading, BrandText } from '../ui';
+import { Card, ErrorState, Icon, Loading, StoryText } from '../ui';
 function setParam(key: string, value: string) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(key, value);
@@ -245,7 +245,7 @@ export function Catalog({ query }: { query: string }) {
                   }}
                 />
               ) : story ? (
-                <BrandText key={brand} text={story} />
+                <StoryText key={brand} text={story} collapsible />
               ) : (
                 admin && (
                   <p className="brand-empty">

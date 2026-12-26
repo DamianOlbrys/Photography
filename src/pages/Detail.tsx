@@ -13,8 +13,7 @@ import {
   Icon,
   Loading,
   NotFound,
-  BrandText,
-  Paragraphs,
+  StoryText,
 } from '../ui';
 function Lightbox({
   photos,
@@ -164,7 +163,7 @@ export function Detail({ slug }: { slug: string }) {
             <p className="eyebrow">O MARCE</p>
             <h2>{camera.brand}</h2>
           </div>
-          <BrandText key={camera.brand} text={story} />
+          <StoryText key={camera.brand} text={story} collapsible />
         </section>
       )}
       <section
@@ -211,17 +210,11 @@ export function Detail({ slug }: { slug: string }) {
         </div>
       </section>
       <article className="story">
-        <div>
-          <p className="eyebrow">01 / HISTORIA</p>
-          <h2>
-            Więcej niż
-            <br />
-            <em>aparat.</em>
-          </h2>
-        </div>
-        <div className="story-text">
-          <Paragraphs text={camera.description_md} />
-        </div>
+        <p className="eyebrow">01 / HISTORIA</p>
+        <h2>
+          Więcej niż <em>aparat.</em>
+        </h2>
+        <StoryText text={camera.description_md} />
       </article>
       {samples.length > 0 && (
         <section className="sample-section">

@@ -254,12 +254,7 @@ export function Card({
     </article>
   );
 }
-export function Paragraphs({ text }: { text: string }) {
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph, index) => <p key={index}>{paragraph}</p>);
-}
-/** Długi opis marki dzieli na krótkie części, żeby kolumny mieściły się na ekranie. */
+/** Długi tekst dzieli na krótkie części, żeby kolumny mieściły się na ekranie. */
 function storySections(paragraphs: string[]) {
   const sections: string[][] = [];
   let size = Infinity;
@@ -273,7 +268,14 @@ function storySections(paragraphs: string[]) {
   }
   return sections;
 }
-export function BrandText({ text }: { text: string }) {
+/** Tekst w kolumnach. Z `collapsible` długi tekst jest na początku zwinięty. */
+export function StoryText({
+  text,
+  collapsible = false,
+}: {
+  text: string;
+  collapsible?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const lines = text
@@ -284,7 +286,7 @@ export function BrandText({ text }: { text: string }) {
   const titled =
     lines.length > 1 && lines[0].length <= 120 && !/[.!?…:;,]$/.test(lines[0]);
   const sections = storySections(titled ? lines.slice(1) : lines);
-  const long = sections.length > 1;
+  const long = collapsible && sections.length > 1;
   const closed = long && !open;
   const short = text.length < 500;
   return (
